@@ -26,12 +26,12 @@
 - [x] Invitation preview
 
 ## Security
-- [ ] Server-side authorization
-- [ ] RLS policies
-- [ ] Rate limiting
-- [ ] Input validation
+- [x] Server-side authorization (implemented + unit-tested; runtime verification pending migrations)
+- [x] RLS policies (in migration 0001 — untested against live DB)
+- [x] Rate limiting (implemented + unit-tested; runtime verification pending)
+- [x] Input validation (zod schemas implemented + unit-tested)
 
 ## Finalization
-- [ ] Testing
-- [ ] Performance optimization
+- [x] Testing (32 Vitest unit tests pass for server utils; end-to-end browser testing still pending)
+- [ ] Performance optimization (bundle unmeasured, needs browser audit)
 - [ ] Deployment

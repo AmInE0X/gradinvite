@@ -12,14 +12,17 @@ const hydratedKey = 'locale-hydrated'
 export function useLocale() {
   const locale = useState<Locale>(stateKey, () => DEFAULT_LOCALE)
 
-  // Restore the persisted choice once per app (client only, after hydration
-  // so the server-rendered markup stays in sync with the default locale).
+  // Restore the persisted choice once per app (client only). This must happen
+  // AFTER hydration — changing the locale during setup would make the client's
+  // first render differ from the server-rendered markup (hydration mismatch).
   if (import.meta.client) {
     const hydrated = useState(hydratedKey, () => false)
     if (!hydrated.value) {
       hydrated.value = true
-      const saved = localStorage.getItem(LOCALE_STORAGE_KEY)
-      if (saved === 'ar' || saved === 'fr') locale.value = saved
+      onNuxtReady(() => {
+        const saved = localStorage.getItem(LOCALE_STORAGE_KEY)
+        if (saved === 'ar' || saved === 'fr') locale.value = saved
+      })
     }
   }
 

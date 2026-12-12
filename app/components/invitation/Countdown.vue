@@ -6,10 +6,14 @@ const props = defineProps<{ targetIso: string | null; lang?: Locale }>()
 const { t: globalT } = useLocale()
 // Optional per-instance language override (admin preview) — falls back to the UI locale.
 const t = (key: MessageKey) => (props.lang ? translations[props.lang][key] : globalT(key))
-const now = ref(Date.now())
+// Starts as null so the server render and the first client render are
+// identical (empty container); real values appear once the client clock
+// exists. Otherwise server/client time differences cause hydration mismatches.
+const now = ref<number | null>(null)
 let timer: ReturnType<typeof setInterval> | undefined
 
 onMounted(() => {
+  now.value = Date.now()
   timer = setInterval(() => {
     now.value = Date.now()
   }, 1000)
@@ -20,7 +24,7 @@ onUnmounted(() => {
 })
 
 const remaining = computed(() => {
-  if (!props.targetIso) return null
+  if (!props.targetIso || now.value === null) return null
   const target = new Date(props.targetIso).getTime()
   if (Number.isNaN(target)) return null
   const diff = target - now.value

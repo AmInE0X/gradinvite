@@ -35,32 +35,52 @@ const { data, error, status } = await useFetch<InvitationData>(() => `/api/invit
   key: `invitation-${token.value}`,
 })
 
-const notFound = computed(() => status.value === 'error' && (error.value as { statusCode?: number } | null)?.statusCode === 404)
+const errorStatus = computed(() => (error.value as { statusCode?: number } | null)?.statusCode ?? 0)
+const notFound = computed(() => status.value === 'error' && errorStatus.value === 404)
 
 // --- view state -------------------------------------------------------------
 const opened = ref(false)
 const cardRoot = ref<HTMLElement | null>(null)
 let ctx: gsap.Context | undefined
 
-onMounted(() => {
-  if (!opened.value || !cardRoot.value) return
-})
-
 function onOpened() {
   opened.value = true
   nextTick(() => {
     if (!cardRoot.value) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ctx = gsap.context(() => {
-      if (reduced) return
-      gsap.from('.reveal', {
-        autoAlpha: 0,
-        y: 24,
-        duration: 0.7,
-        ease: 'power2.out',
-        stagger: 0.15,
+    if (reduced) return
+    try {
+      let watchdog = 0
+      ctx = gsap.context(() => {
+        gsap.fromTo(
+          '.reveal',
+          { autoAlpha: 0, y: 24 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.7,
+            ease: 'power2.out',
+            stagger: 0.15,
+            onComplete: () => {
+              window.clearTimeout(watchdog)
+              gsap.set('.reveal', { clearProps: 'opacity,visibility,transform' })
+            },
+          },
+        )
+        // Fail-safe: if the GSAP ticker never runs (hidden tab, suspended rAF),
+        // the elements would stay at autoAlpha 0 — force them visible.
+        watchdog = window.setTimeout(() => {
+          gsap.set('.reveal', { autoAlpha: 1, y: 0, clearProps: 'opacity,visibility,transform' })
+        }, 3000)
+      }, cardRoot.value)
+    } catch {
+      // Never let an animation failure blank the invitation content.
+      cardRoot.value.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
+        el.style.opacity = ''
+        el.style.visibility = ''
+        el.style.transform = ''
       })
-    }, cardRoot.value)
+    }
   })
 }
 
@@ -121,12 +141,16 @@ const responseLabel = computed(() => {
   return t(key)
 })
 
+function reloadPage() {
+  window.location.reload()
+}
+
 useHead({ title: () => `${t('site.name')} — ${t('site.tagline')}` })
 </script>
 
 <template>
   <main>
-    <div v-if="status === 'pending'" class="grid min-h-dvh place-items-center text-mist">
+    <div v-if="status === 'pending' || status === 'idle'" class="grid min-h-dvh place-items-center text-mist">
       <p>{{ t('invite.loading') }}</p>
     </div>
 
@@ -137,11 +161,24 @@ useHead({ title: () => `${t('site.name')} — ${t('site.tagline')}` })
       </div>
     </div>
 
+    <!-- Any other API failure (server error, rate limit, network) must not render a blank page. -->
+    <div v-else-if="status === 'error'" class="grid min-h-dvh place-items-center px-6 text-center">
+      <div>
+        <p class="text-mist">{{ t('invite.error') }}</p>
+        <button
+          class="mt-6 rounded-lg border border-white/20 px-4 py-2 text-sm text-white transition-colors hover:bg-white/10"
+          @click="reloadPage"
+        >
+          {{ t('invite.retry') }}
+        </button>
+      </div>
+    </div>
+
     <template v-else-if="data">
-      <EnvelopeIntro v-if="!opened" @opened="onOpened" />
+      <InvitationEnvelopeIntro v-if="!opened" @opened="onOpened" />
 
       <article v-else ref="cardRoot" class="mx-auto max-w-2xl px-6 py-16">
-        <InviteContent
+        <InvitationInviteContent
           :first-name="data.guest.first_name"
           :last-name="data.guest.last_name"
           :event="data.event"

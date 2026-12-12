@@ -1,44 +1,43 @@
 # Project State
 
 ## Last Updated
-2026-12-12 23:10 (Africa/Algiers)
+2026-12-13 03:00 (Africa/Algiers)
 
 ## Current Milestone
-All feature phases complete → Finalization (Phase 7): tests, responsive/RTL pass, perf, deployment
+ROOT CAUSE of the blank invite page FOUND AND FIXED: Nuxt 4 path-prefixed component names — page templates used bare <EnvelopeIntro>/<InviteContent>/<Countdown> but the scanner registers Invitation* (subdirectory prefix). SSR rendered an empty <main> (component resolution failed at runtime), which also caused the hydration mismatch. → remaining: owner browser verification, perf audit, deployment
 
 ## Status
-In Progress — every feature page/API built (landing, invite+RSVP, guests, import, links, settings, analytics, preview); everything untested against live DB
+In Progress — invite page now SSRs the envelope (verified over HTTP); 35 tests + typecheck + build green; owner must restart their dev server and re-test in the browser
 
 ## Completed
-- [x] Phases 1–5 (see CHANGELOG): foundation, auth, guest CRUD, links, Excel import, landing, invitation + RSVP, settings
-- [x] Phase 6: analytics dashboard (GET /api/admin/stats + /admin: stat cards, RSVP donut, 14-day activity bars, refresh/skeleton/error/empty states)
-- [x] `app/components/invitation/InviteContent.vue` — invitation card presentation extracted from /invite/[token] (greeting, name, event details, countdown, Maps/Calendar links); optional `lang` prop overrides the UI locale (Countdown gained the same prop); `.reveal` classes kept for the parent's GSAP stagger
-- [x] `/invite/[token]` refactored to use InviteContent — RSVP logic and envelope flow untouched
-- [x] `/admin/preview` — admin invitation preview (README §15): real settings from /api/admin/settings, editable sample guest name, العربية/Français toggle, mobile (max-w-430) / desktop (max-w-2xl) frames over the purple gradient, note that RSVP section only appears in real invitations, settings-missing state with link to /admin/settings
-- [x] Sidebar: nav.preview link; i18n keys preview.* (ar + fr)
+- [x] All previous entries (see CHANGELOG)
+- [x] ROOT CAUSE (blank invite page + hydration mismatch): .nuxt/components.d.ts registers app/components/invitation/* as InvitationEnvelopeIntro / InvitationInviteContent / InvitationCountdown (Nuxt 4 directory path-prefixing). Templates in [token].vue, admin/preview.vue and index.vue used the bare names → runtime "Failed to resolve component" → SSR <main> empty → client/server divergence. Landing page was correct (it already used LandingHeroParticles/LandingEnvelopeTeaser prefixed names)
+- [x] FIX: renamed usages to the registered names in app/pages/invite/[token].vue (InvitationEnvelopeIntro, InvitationInviteContent), app/pages/admin/preview.vue (InvitationInviteContent), app/pages/index.vue (InvitationCountdown); page-open regression test registrations updated to match
+- [x] Verified with a fresh dev server over HTTP: GET /invite/<real-token> SSR now contains the envelope open button (افتح دعوتك); zero "Failed to resolve component" warnings in the server log; guest Yacine Merabet data + event settings load correctly from the live DB
+- [x] Hydration fixes from earlier stand: useLocale restore moved after hydration (onNuxtReady); Countdown clock starts null until onMounted
 
 ## In Progress
 - (nothing)
 
 ## Known Issues
-- Migrations 0001 + 0002 still unapplied; ALL flows untested at runtime — no runtime server allowed in session
-- Animations verified only by build + typecheck, not in a browser
-- 3D graduation cap scene (README §4) deferred — CSS + canvas particles + GSAP shipped instead
-- Cover image is a URL field; Supabase Storage upload deferred
+- The sandbox reaps background dev servers between commands — a dev server must be run by the owner (npm run dev) for browser testing
+- NOT YET VERIFIED IN A REAL BROWSER: hydration warnings gone; envelope → open → card flow; GitHub OAuth success path (owner: add the email shown on /auth/callback to ADMIN_EMAILS)
+- 3D graduation cap scene (README §4) deferred; Supabase Storage upload deferred (cover image is a URL field)
 - Nuxt 4.7 typed $fetch gotcha: static route segments collide with [id] routes — exports live under /api/admin/export/*
-- event_settings row must exist (via /admin/settings) before landing/invitation/preview show event data
+- Excel note: format the phone column as Text in Excel or leading zeros are lost
 
 ## Technical Context
-- InviteContent props: { firstName, lastName, event: <8 event fields> | null, lang?: 'ar'|'fr' }; derived (eventName/venue/date/maps/calendar) computed inside it
-- GSAP in [token].vue still targets `.reveal` — works because gsap.context(fn, cardRoot) scans the child component's DOM too
-- Preview frame: inline linear-gradient(160deg, #3c1e6b, #5d3598) mimics the page background
-- Stats endpoint: /api/admin/stats (see previous notes); Charts: conic-gradient donut + CSS bars
+- Nuxt 4 component naming: app/components/<dir>/<Name>.vue → <Dir><Name> by default (pathPrefix); bare names only resolve when unambiguous per the scanner — do NOT rely on that; landing page convention (Landing*) is the correct pattern
+- Admin session: HMAC-SHA256 signed {email,exp} payload, cookie gradinvite_admin (HttpOnly, SameSite=Lax, secure in prod); requireAdmin() = signature + expiry + ADMIN_EMAILS
+- useLocale: restores persisted locale once per app AFTER hydration via onNuxtReady; Countdown: null clock until onMounted (deterministic SSR output)
+- Test harness: tests/unit/page-open.repro.test.ts (Suspense + stubbed Nuxt auto-imports + real GSAP), tests/unit/i18n-parity.test.ts
 
 ## Last Validation
-- Command: npx nuxt typecheck && npx nuxt build
-- Result: 0 TS errors; build complete
+- Command: npm test && npx nuxt typecheck && npx nuxt build; fresh dev server + curl on /invite/<real-token>
+- Result: 35/35 tests; 0 TS errors; build complete; SSR envelope verified, no resolution warnings
 
 ## Next Actions
-1. Apply migrations 0001 + 0002; create admin user; end-to-end test the full flow (login → settings → import → link → invite → RSVP → dashboard → preview)
-2. Finalization (Phase 7): automated tests (token valid/invalid/unknown, RSVP repeat, admin authz, excel dupes, RLS), responsive/RTL pass, perf pass (bundle check: no 3D libs), deployment setup
-3. Decide on real 3D cap scene (Three/TresJS) vs current visuals
+1. OWNER — restart npm run dev, hard-refresh /invite/<token>: envelope should appear; click open → card + RSVP. Console should be free of hydration warnings and "Failed to resolve component"
+2. OWNER — GitHub login: read the rejected email on /auth/callback, add it to ADMIN_EMAILS, restart, log in
+3. Phase 7 part 2: browser/e2e pass (responsive, RTL/LTR), perf audit, deployment setup
+4. Decide on real 3D cap scene (Three/TresJS) vs current visuals

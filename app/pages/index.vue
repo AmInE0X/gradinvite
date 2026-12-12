@@ -120,7 +120,7 @@ onUnmounted(() => ctx?.revert())
       </dl>
 
       <div v-if="eventDate" class="mt-12">
-        <Countdown :target-iso="data.event.event_date" />
+        <InvitationCountdown :target-iso="data.event.event_date" />
       </div>
     </section>
 

@@ -15,6 +15,9 @@ export default defineNuxtConfig({
     public: {
       // Overridden by NUXT_PUBLIC_SITE_URL
       siteUrl: '',
+      // Overridden by NUXT_PUBLIC_SUPABASE_URL / NUXT_PUBLIC_SUPABASE_ANON_KEY
+      supabaseUrl: '',
+      supabaseAnonKey: '',
     },
   },
   app: {

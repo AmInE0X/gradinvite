@@ -146,7 +146,7 @@ const lastName = ref('Benali')
           :style="{ background: 'linear-gradient(160deg, #3c1e6b, #5d3598)' }"
         >
           <div class="px-5 py-10">
-            <InviteContent
+            <InvitationInviteContent
               :first-name="firstName || '—'"
               :last-name="lastName || ''"
               :event="settings"

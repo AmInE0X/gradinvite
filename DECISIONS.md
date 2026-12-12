@@ -38,3 +38,10 @@
 - Reason: npm `xlsx` (SheetJS) is stale with known advisories; exceljs is maintained, typed, and server-side only. Legacy .xls is NOT supported — the UI tells the user to convert to .xlsx
 - Alternatives: xlsx npm package (outdated, advisory-laden); SheetJS CDN build (manual vendoring)
 - Consequences: accepted file types are .xlsx and .csv only; import is two-step stateless (preview then confirm re-uploads the file) so no server-side session state
+
+## Decision: Admin GitHub OAuth via Supabase (implicit flow)
+- Date: 2026-12-13
+- Choice: /login offers "Continue with GitHub" — the browser client (anon key, persistSession:false) redirects to Supabase's GitHub OAuth; Supabase returns the session to /auth/callback in the URL fragment; the callback POSTs the access token to /api/auth/github, which verifies it with supabase.auth.getUser(), enforces the ADMIN_EMAILS allow-list, and issues the same HMAC-signed HttpOnly cookie as the password login
+- Reason: owner could not complete email/password login; GitHub OAuth removes password management entirely while keeping the existing server-side session architecture
+- Alternatives: @supabase/ssr with PKCE code exchange (heavier; requires storing Supabase tokens in cookies); keeping password-only (blocked on missing Supabase user)
+- Consequences: the GitHub account's primary email must be listed in ADMIN_EMAILS; requires a GitHub OAuth app (callback: https://<project>.supabase.co/auth/v1/callback) and enabling the GitHub provider in Supabase Auth, plus <site>/auth/callback in the allowed redirect URLs; Supabase access tokens pass through the browser once but are never stored client-side; password login remains as a fallback

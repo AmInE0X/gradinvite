@@ -89,7 +89,11 @@ export async function parseGuestWorkbook(buffer: Buffer, filename: string): Prom
   const workbook = new ExcelJS.Workbook()
   try {
     if (ext === 'csv') {
-      await workbook.csv.read(Readable.from(buffer))
+      // Override the default cell map: it coerces numeric-looking values and
+      // would strip the leading zero from phone numbers like 0555123456.
+      await workbook.csv.read(Readable.from(buffer), {
+        map: (datum: unknown) => (datum === '' ? null : String(datum)),
+      } as unknown as ExcelJS.CsvReadOptions)
     } else {
       await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer)
     }
