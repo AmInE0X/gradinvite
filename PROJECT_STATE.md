@@ -1,47 +1,46 @@
 # Project State
 
 ## Last Updated
-2026-12-12 20:15 (Africa/Algiers)
+2026-12-12 20:55 (Africa/Algiers)
 
 ## Current Milestone
-Phase 2 — Supabase + auth (complete, untested against a live Supabase project) → Phase 3 next
+Phase 3 — Guest management & links (code complete) → Excel import next
 
 ## Status
-Phase 2 code complete; needs a real Supabase project to apply the migration and test login
+In Progress — guest CRUD + links built; Excel import pending; live DB unverified
 
 ## Completed
-- [x] Phase 1: scaffold, Tailwind tokens, self-hosted fonts (@fontsource-variable), i18n composable, language switcher
-- [x] `@supabase/supabase-js` + `zod` installed; `@types/node` added as devDependency
-- [x] `supabase/migrations/0001_initial_schema.sql`: event_settings, guests, invitation_events; constraints, indexes, updated_at triggers; RLS enabled with NO public policies (deny-all for anon/authenticated) + REVOKE as defense in depth
-- [x] `server/utils/supabase.ts` — service-role client (server-only)
-- [x] `server/utils/auth.ts` — HMAC-signed session token, requireAdmin (cookie + allow-list), ADMIN_COOKIE_NAME
-- [x] `server/utils/rate-limit.ts` — in-memory fixed-window limiter + getClientIp
-- [x] `server/utils/validators.ts` — zod login schema
-- [x] API: `/api/auth/login` (POST), `/api/auth/logout` (POST), `/api/auth/session` (GET)
-- [x] Pages: `/login` (ar/fr, loading/error states), `/admin` placeholder (session check, logout)
-- [x] Auth i18n keys added to `app/utils/i18n.ts`
+- [x] Phases 1–2 (see CHANGELOG): scaffold, fonts, i18n, migration 0001, server utils, admin auth
+- [x] Credentials moved out of `.env.example` (was leaking real keys) into git-ignored `.env`; SESSION_SECRET set; `.env.example` restored to placeholders
+- [x] `supabase/migrations/0002_guests_token_encrypted.sql` — adds `guests.token_encrypted` (AES-256-GCM, recoverable raw token per README §11)
+- [x] `server/utils/tokens.ts` — 64-char hex token, SHA-256 lookup hash, AES-256-GCM encrypt/decrypt
+- [x] `server/utils/guests.ts` — GuestRow/PublicGuest types, toPublicGuest (strips token fields), buildInviteUrl (NUXT_PUBLIC_SITE_URL via runtimeConfig)
+- [x] Guest API (all behind requireAdmin): GET/POST `/api/admin/guests`, GET/PATCH/DELETE `/api/admin/guests/:id`, GET `/:id/link` (decrypt → URL), POST `/:id/regenerate-token` (invalidates old link, logs invitation_events)
+- [x] Zod: guestCreateSchema / guestUpdateSchema / uuidParamSchema in `server/utils/validators.ts`
+- [x] Admin UI: `app/layouts/admin.vue` (sidebar, lang switcher, logout), `app/components/admin/GuestFormModal.vue`, `app/pages/admin/guests.vue` (debounced search, RSVP/invitation filters, pagination, add/edit, copy link, WhatsApp share, mark sent, regenerate with confirm, delete with confirm, loading skeleton + empty + error states)
+- [x] `t()` now supports {param} interpolation; admin i18n keys (ar/fr)
 
 ## In Progress
 - (nothing)
 
 ## Known Issues
-- Migration NOT yet applied — no Supabase project credentials available in this session
-- Login flow untested end-to-end (no live Supabase); rate limiter is per-process (see DECISIONS)
-- Runtime smoke tests blocked by permission policy (no preview server); validated only via build + typecheck
+- Migrations 0001 + 0002 NOT yet applied to the live project (Supabase dashboard SQL editor) — connectivity could not be tested from this session (permission policy blocks credential-using network calls)
+- WhatsApp message uses wa.me without phone number (share sheet); per-guest phone deep-link possible later
+- List search uses PostgREST `or=ilike` — searches first/last name only, not phone/email
 
 ## Technical Context
-- Auth flow: client → POST /api/auth/login {email,password} → zod → rate limit → ADMIN_EMAILS check → supabase.auth.signInWithPassword → HMAC cookie `gradinvite_admin` (7d, HttpOnly, SameSite=Lax)
-- Admin endpoints call `requireAdmin(event)` — never trust frontend guards
-- Env: NUXT_PUBLIC_SUPABASE_URL, NUXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET (falls back to service key in dev), ADMIN_EMAILS (comma-separated), TOKEN_ENCRYPTION_KEY
-- DB access only via getServiceSupabase() in server routes (RLS deny-all; service role bypasses)
-- i18n: add new keys to BOTH locales in `app/utils/i18n.ts`
-- Deps added: @supabase/supabase-js, zod, @types/node (dev)
+- Token: raw = 64-char hex (32 random bytes); DB stores token_hash (sha256 hex, unique) + token_encrypted (base64 iv|tag|ciphertext, key = TOKEN_ENCRYPTION_KEY 32-byte hex)
+- Invite URL: {NUXT_PUBLIC_SITE_URL}/invite/{raw} — runtimeConfig.public.siteUrl
+- Admin API routes must call requireAdmin(event) first; responses never include token_hash/token_encrypted
+- API file depth: files in server/api/admin/guests/[id]/ import via ../../../../utils/*
+- Admin UI shares STATUS_KEYS map for rsvp/invitation labels (typed MessageKey)
+- Env: see .env.example; SESSION_SECRET now set explicitly in .env
 
 ## Last Validation
 - Command: npx nuxt build && npx nuxt typecheck
-- Result: both clean (exit 0)
+- Result: build complete; 0 TS errors
 
 ## Next Actions
-1. Apply `supabase/migrations/0001_initial_schema.sql` on a Supabase project; fill `.env`; create the admin user in Supabase Auth; test login end-to-end
-2. Phase 3: guest management API (CRUD, server-validated), token generation (randomBytes 32 → SHA-256 hash, raw token encrypted for recovery per README §11)
-3. Phase 3: Excel import + preview (pick a maintained xlsx package, e.g. exceljs or xlsx via SheetJS CDN build), invitation links, WhatsApp sharing
+1. Apply migrations 0001 + 0002 in Supabase SQL editor; create admin user (abdouberkani33@gmail.com) in Supabase Auth; run dev server and test login + guest CRUD end-to-end
+2. Excel import: pick maintained package (exceljs), file validation (ext/MIME/size), parse → preview table with invalid-row highlighting and duplicate detection, bulk insert with per-guest tokens, import summary
+3. Export guests to Excel (admin, server-side)

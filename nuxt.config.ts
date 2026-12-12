@@ -11,6 +11,12 @@ export default defineNuxtConfig({
     '~/assets/css/main.css',
   ],
   vite: { plugins: [tailwindcss()] },
+  runtimeConfig: {
+    public: {
+      // Overridden by NUXT_PUBLIC_SITE_URL
+      siteUrl: '',
+    },
+  },
   app: {
     head: {
       htmlAttrs: { lang: 'ar', dir: 'rtl' },

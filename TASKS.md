@@ -19,9 +19,9 @@
 - [ ] Confirmation feedback
 
 ## Admin Dashboard
-- [ ] Guest management
+- [x] Guest management
 - [ ] Excel import
-- [ ] Invitation links
+- [x] Invitation links
 - [ ] Analytics
 
 ## Security

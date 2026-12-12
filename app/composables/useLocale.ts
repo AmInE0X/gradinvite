@@ -39,8 +39,14 @@ export function useLocale() {
     }
   }
 
-  function t(key: MessageKey): string {
-    return translations[locale.value][key]
+  function t(key: MessageKey, params?: Record<string, string>): string {
+    let str: string = translations[locale.value][key]
+    if (params) {
+      for (const [name, value] of Object.entries(params)) {
+        str = str.replaceAll(`{${name}}`, value)
+      }
+    }
+    return str
   }
 
   return { locale, isRtl, setLocale, t }
