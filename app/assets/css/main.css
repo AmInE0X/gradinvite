@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  /* Royal purple palette (readme.md) */
+  --color-royal-900: #36195e;   /* deep plum – secondary bg */
+  --color-royal-700: #3c1e6b;   /* gradient start */
+  --color-royal-600: #4e2a84;   /* gradient center */
+  --color-royal-500: #5d3598;   /* gradient end */
+  --color-lavender: #7a52b3;    /* primary accent */
+  --color-pure: #ffffff;        /* highlight / foreground */
+  --color-mist: #d8cce8;        /* muted text */
+
+  --font-ar: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --bg-gradient: linear-gradient(160deg, #3c1e6b 0%, #4e2a84 50%, #5d3598 100%);
+}
+
+html { color-scheme: dark; }
+html[dir="rtl"] body { font-family: var(--font-ar); }
+html[dir="ltr"] body { font-family: var(--font-body); }
+html[dir="ltr"] .font-heading { font-family: var(--font-display); }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--color-pure);
+  background: var(--color-royal-900) var(--bg-gradient) fixed;
+}
+
+:focus-visible { outline: 2px solid var(--color-pure); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,20 @@
+import tailwindcss from '@tailwindcss/vite'
+
+export default defineNuxtConfig({
+  compatibilityDate: '2026-06-01',
+  devtools: { enabled: true },
+  modules: ['@vueuse/nuxt'],
+  css: ['~/assets/css/main.css'],
+  vite: { plugins: [tailwindcss()] },
+  app: {
+    head: {
+      htmlAttrs: { lang: 'ar', dir: 'rtl' },
+      title: 'GradInvite — A Celebration of Excellence',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        { name: 'theme-color', content: '#4E2A84' },
+      ],
+    },
+  },
+  typescript: { strict: true },
+})
