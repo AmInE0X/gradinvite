@@ -28,6 +28,17 @@ export const guestUpdateSchema = guestCreateSchema.partial().extend({
 
 export const uuidParamSchema = z.string().uuid()
 
+export const rsvpSchema = z.object({
+  status: z.enum(['confirmed', 'declined']),
+  attendance_count: z.coerce.number().int().min(1).max(20).optional(),
+  note: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().max(1000).optional(),
+  ).transform((v) => v ?? null),
+})
+
+export const invitationTokenSchema = z.string().regex(/^[0-9a-f]{64}$/, 'Invalid token')
+
 export function firstZodIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Invalid input'
 }

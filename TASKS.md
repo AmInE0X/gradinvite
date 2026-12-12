@@ -8,15 +8,15 @@
 - [x] Supabase connection
 
 ## Invitation Experience
-- [ ] Personalized invitation
-- [ ] Envelope animation
-- [ ] Guest name reveal
-- [ ] Responsive design
+- [x] Personalized invitation
+- [x] Envelope animation
+- [x] Guest name reveal
+- [ ] Responsive design (built mobile-first, needs device testing)
 
 ## RSVP
-- [ ] Accept invitation
-- [ ] Decline invitation
-- [ ] Confirmation feedback
+- [x] Accept invitation
+- [x] Decline invitation
+- [x] Confirmation feedback
 
 ## Admin Dashboard
 - [x] Guest management

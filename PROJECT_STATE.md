@@ -1,51 +1,46 @@
 # Project State
 
 ## Last Updated
-2026-12-12 20:55 (Africa/Algiers)
+2026-12-12 21:45 (Africa/Algiers)
 
 ## Current Milestone
-Phase 3 — Guest management, links, Excel import (code complete) → exports + Phase 4 next
+Phase 4 — Invitation experience (part 1 done: full /invite flow) → public landing page next
 
 ## Status
-In Progress — import code done but untested against a real file/DB; migrations still unapplied
+In Progress — invitation page + RSVP code complete; untested against live DB; landing page not started
 
 ## Completed
-- [x] Phases 1–2 (see CHANGELOG): scaffold, fonts, i18n, migration 0001, server utils, admin auth
-- [x] Credentials moved out of `.env.example` (was leaking real keys) into git-ignored `.env`; SESSION_SECRET set; `.env.example` restored to placeholders
-- [x] `supabase/migrations/0002_guests_token_encrypted.sql` — adds `guests.token_encrypted` (AES-256-GCM, recoverable raw token per README §11)
-- [x] `server/utils/tokens.ts` — 64-char hex token, SHA-256 lookup hash, AES-256-GCM encrypt/decrypt
-- [x] `server/utils/guests.ts` — GuestRow/PublicGuest types, toPublicGuest (strips token fields), buildInviteUrl (NUXT_PUBLIC_SITE_URL via runtimeConfig)
-- [x] Guest API (all behind requireAdmin): GET/POST `/api/admin/guests`, GET/PATCH/DELETE `/api/admin/guests/:id`, GET `/:id/link` (decrypt → URL), POST `/:id/regenerate-token` (invalidates old link, logs invitation_events)
-- [x] Zod: guestCreateSchema / guestUpdateSchema / uuidParamSchema in `server/utils/validators.ts`
-- [x] Admin UI: `app/layouts/admin.vue` (sidebar, lang switcher, logout), `app/components/admin/GuestFormModal.vue`, `app/pages/admin/guests.vue` (debounced search, RSVP/invitation filters, pagination, add/edit, copy link, WhatsApp share, mark sent, regenerate with confirm, delete with confirm, loading skeleton + empty + error states)
-- [x] `t()` now supports {param} interpolation; admin i18n keys (ar/fr)
-- [x] ExcelJS installed (DECISIONS entry); `server/utils/excel.ts` — parseGuestWorkbook (xlsx via exceljs, csv via stream, header map case-insensitive, cell-value coercion, max 1000 rows / 5 MB), validateRow, markDuplicates (email OR first+last+phone; in-file + vs DB), readGuestUpload, fetchExistingGuests
-- [x] Import API: POST `/api/admin/guests/import/preview`, POST `/api/admin/guests/import/confirm` (file re-uploaded + re-validated server-side, chunked insert 500, tokens per row), GET `/api/admin/guests/import/template`
-- [x] `/admin/import` page (file picker, preview table with status/errors, import button, summary panel) + nav.import link + i18n keys
+- [x] Phases 1–3 (see CHANGELOG): foundation, auth, guest CRUD, links, Excel import
+- [x] Export API: GET `/api/admin/export/guests?filter=all|confirmed|declined|pending` (xlsx via ExcelJS)
+- [x] Public invitation API: GET `/api/invitations/[token]` — token regex 64-hex, rate limit 30/min/IP, sha256 lookup, generic 404, sets invitation_status='viewed' + logs invitation_events 'viewed', returns guest (name/rsvp fields only) + event_settings + serverTime
+- [x] Public RSVP API: POST `/api/invitations/[token]/rsvp` — rate limit 10/10min/IP, zod rsvpSchema, allow_rsvp_update policy (409 if locked), attendance_count clamped 1..max_attendees, logs rsvp_confirmed/rsvp_declined
+- [x] `app/components/invitation/EnvelopeIntro.vue` — CSS envelope (body/flap/pocket/wax seal), idle float, GSAP open timeline (seal → flap rotationX → fade), emits 'opened'; reduced-motion = instant open, no idle float; gsap.context + matchMedia + revert cleanup
+- [x] `app/components/invitation/Countdown.vue` — 1s interval (cleared on unmount), celebration state when passed, handles null/invalid dates
+- [x] `app/pages/invite/[token].vue` — loading/404/envelope/card states; greeting + staggered name/message reveal (gsap.from, reduced-motion aware); event details (localized names/venue via Intl.DateTimeFormat ar / fr-FR); Google Maps + Calendar links; RSVP section: accept/decline buttons, attendee selector (1..max), optional note, success/declined thank-you panel with saved-response display, update-response when allow_rsvp_update
+- [x] Invitation i18n keys (ar/fr): invite.*, countdown.*
 
 ## In Progress
 - (nothing)
 
 ## Known Issues
-- Migrations 0001 + 0002 NOT yet applied to the live project (Supabase dashboard SQL editor) — connectivity could not be tested from this session (permission policy blocks credential-using network calls)
-- Excel import/preview/template endpoints untested with real files (no runtime server allowed in session) — test with the downloaded template after applying migrations
-- WhatsApp message uses wa.me without phone number (share sheet); per-guest phone deep-link possible later
-- List search uses PostgREST `or=ilike` — searches first/last name only, not phone/email
-- Legacy .xls files rejected by design (see DECISIONS)
+- Migrations 0001 + 0002 still unapplied; live flows (login, CRUD, import, invitation, RSVP) untested — no runtime server allowed in session
+- Envelope/card animations verified only by build + typecheck, not in a browser
+- Nuxt 4.7 typed $fetch gotcha: a static route segment (e.g. /api/admin/guests/export) collides with [id] routes — `${string}` matches both and the method union collapses to GET. Exports live under /api/admin/export/* (DECISIONS-worthy pattern note)
+- Landing page / is still the placeholder from Phase 1
 
 ## Technical Context
-- Token: raw = 64-char hex (32 random bytes); DB stores token_hash (sha256 hex, unique) + token_encrypted (base64 iv|tag|ciphertext, key = TOKEN_ENCRYPTION_KEY 32-byte hex)
-- Invite URL: {NUXT_PUBLIC_SITE_URL}/invite/{raw} — runtimeConfig.public.siteUrl
-- Admin API routes must call requireAdmin(event) first; responses never include token_hash/token_encrypted
-- API file depth: files in server/api/admin/guests/[id]/ import via ../../../../utils/*
-- Admin UI shares STATUS_KEYS map for rsvp/invitation labels (typed MessageKey)
-- Env: see .env.example; SESSION_SECRET now set explicitly in .env
+- Public token flow: /invite/{64-hex} → GET /api/invitations/[token] → zod regex → rateLimit → tokenHash lookup
+- RSVP clamping: attendance_count = min(max(1, body||1), guest.max_attendees); declined forces 0
+- GSAP: gsap.context(fn, rootRef) in onMounted, matchMedia for prefers-reduced-motion, ctx.revert() in onUnmounted; gsap imported directly from 'gsap'
+- Route namespace note: keep static files OUT of dynamic segment dirs (see Known Issues)
+- Components: components/invitation/{EnvelopeIntro,Countdown}.vue (auto-imported)
+- Export endpoints: /api/admin/export/guests?filter=...
 
 ## Last Validation
-- Command: npx nuxt build && npx nuxt typecheck
-- Result: build complete; 0 TS errors
+- Command: npx nuxt typecheck && npx nuxt build
+- Result: 0 TS errors; build complete
 
 ## Next Actions
-1. Apply migrations 0001 + 0002 in Supabase SQL editor; create the admin user in Supabase Auth; run dev server and test: login, guest CRUD, Excel import (template download → fill → preview → confirm)
-2. Exports: GET /api/admin/guests/export (xlsx via exceljs: all/confirmed/declined/pending; admin-only)
-3. Phase 4: public landing page + invitation page + 3D envelope (install Three/TresJS only when reaching it per DECISIONS)
+1. Phase 4 (part 2): rebuild / landing page — cinematic hero (GSAP + CSS particles, no 3D libs yet), about section, invitation-experience teaser, event preview + countdown from event_settings (public GET /api/event endpoint), footer
+2. Test everything once migrations are applied (login → import → copy link → open /invite/token → RSVP)
+3. Phase 5 leftovers: event settings admin page (/admin/settings), analytics dashboard
