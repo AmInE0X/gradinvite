@@ -10,9 +10,9 @@
   --color-pure: #ffffff;        /* highlight / foreground */
   --color-mist: #d8cce8;        /* muted text */
 
-  --font-ar: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --font-display: "Playfair Display", Georgia, serif;
-  --font-body: "Inter", system-ui, sans-serif;
+  --font-ar: "Cairo Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display: "Playfair Display Variable", Georgia, serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
 
   --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
 }

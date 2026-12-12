@@ -4,7 +4,12 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-06-01',
   devtools: { enabled: true },
   modules: ['@vueuse/nuxt'],
-  css: ['~/assets/css/main.css'],
+  css: [
+    '@fontsource-variable/cairo',
+    '@fontsource-variable/playfair-display',
+    '@fontsource-variable/inter',
+    '~/assets/css/main.css',
+  ],
   vite: { plugins: [tailwindcss()] },
   app: {
     head: {

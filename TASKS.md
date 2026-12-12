@@ -3,9 +3,9 @@
 ## Foundation
 - [x] Nuxt 4 + Tailwind v4 + structure
 - [x] Design tokens (purple palette)
-- [ ] Self-hosted fonts
-- [ ] i18n composable (ar/fr)
-- [ ] Supabase connection
+- [x] Self-hosted fonts (@fontsource-variable: Cairo, Playfair Display, Inter)
+- [x] i18n composable (ar/fr)
+- [x] Supabase connection
 
 ## Invitation Experience
 - [ ] Personalized invitation

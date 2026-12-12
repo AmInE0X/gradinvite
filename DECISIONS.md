@@ -17,3 +17,17 @@
 - Date: 2026-12-12
 - Choice: Three/TresJS, Supabase, Zod, xlsx installed only in the phase that needs them
 - Reason: keep admin bundle light; xlsx on npm is outdated, pick a safe package at Phase 3
+
+## Decision: Fonts via @fontsource-variable
+- Date: 2026-12-12
+- Choice: @fontsource-variable/cairo, /playfair-display, /inter imported in nuxt.config css array
+- Reason: direct Google Fonts downloads blocked by permission policy; npm packages give the same self-hosted woff2 files (unicode-range subsets, variable weight 200-1000) with zero runtime external requests
+- Alternatives: curl woff2 files into public/fonts (blocked); @nuxtjs/google-fonts (network at build time)
+- Consequences: font-family names are "Cairo Variable" / "Playfair Display Variable" / "Inter Variable"; fonts are bundled by Vite, no public/fonts files
+
+## Decision: Admin sessions via HMAC-signed HttpOnly cookie
+- Date: 2026-12-12
+- Choice: /api/auth/login verifies credentials against Supabase Auth server-side, checks the ADMIN_EMAILS allow-list, then issues a 7-day HMAC-SHA256-signed HttpOnly SameSite=Lax cookie (verify: server/utils/auth.ts)
+- Reason: lighter than @supabase/ssr; keeps Supabase tokens entirely server-side; every admin endpoint guards with requireAdmin(event)
+- Alternatives: @supabase/ssr cookie-based Supabase session; JWT in localStorage (rejected: XSS-readable)
+- Consequences: SESSION_SECRET env (falls back to SUPABASE_SERVICE_ROLE_KEY in dev); in-memory login rate limit (5/15min per IP) is per-process — needs a shared store if horizontally scaled; logout cannot revoke signed cookies before expiry (rotate SESSION_SECRET to revoke all)
