@@ -1,7 +1,11 @@
 <script setup lang="ts">
-const props = defineProps<{ targetIso: string | null }>()
+import { translations, type Locale, type MessageKey } from '~/utils/i18n'
 
-const { t } = useLocale()
+const props = defineProps<{ targetIso: string | null; lang?: Locale }>()
+
+const { t: globalT } = useLocale()
+// Optional per-instance language override (admin preview) — falls back to the UI locale.
+const t = (key: MessageKey) => (props.lang ? translations[props.lang][key] : globalT(key))
 const now = ref(Date.now())
 let timer: ReturnType<typeof setInterval> | undefined
 

@@ -22,7 +22,8 @@
 - [x] Guest management
 - [x] Excel import
 - [x] Invitation links
-- [ ] Analytics
+- [x] Analytics
+- [x] Invitation preview
 
 ## Security
 - [ ] Server-side authorization

@@ -5,6 +5,7 @@ const links = [
   { to: '/admin', key: 'nav.dashboard' as const },
   { to: '/admin/guests', key: 'nav.guests' as const },
   { to: '/admin/import', key: 'nav.import' as const },
+  { to: '/admin/preview', key: 'nav.preview' as const },
   { to: '/admin/settings', key: 'nav.settings' as const },
 ]
 

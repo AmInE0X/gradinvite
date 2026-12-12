@@ -1,57 +1,44 @@
 # Project State
 
 ## Last Updated
-2026-12-12 21:45 (Africa/Algiers)
+2026-12-12 23:10 (Africa/Algiers)
 
 ## Current Milestone
-Phase 4 complete (landing + invitation + settings) → Phase 6 remainder: analytics dashboard
+All feature phases complete → Finalization (Phase 7): tests, responsive/RTL pass, perf, deployment
 
 ## Status
-In Progress — all core pages built; everything untested against live DB; 3D graduation cap scene deferred (CSS/GSAP visuals shipped instead)
+In Progress — every feature page/API built (landing, invite+RSVP, guests, import, links, settings, analytics, preview); everything untested against live DB
 
 ## Completed
-- [x] Phases 1–3 (see CHANGELOG): foundation, auth, guest CRUD, links, Excel import
-- [x] Export API: GET `/api/admin/export/guests?filter=all|confirmed|declined|pending` (xlsx via ExcelJS)
-- [x] Public invitation API: GET `/api/invitations/[token]` — token regex 64-hex, rate limit 30/min/IP, sha256 lookup, generic 404, sets invitation_status='viewed' + logs invitation_events 'viewed', returns guest (name/rsvp fields only) + event_settings + serverTime
-- [x] Public RSVP API: POST `/api/invitations/[token]/rsvp` — rate limit 10/10min/IP, zod rsvpSchema, allow_rsvp_update policy (409 if locked), attendance_count clamped 1..max_attendees, logs rsvp_confirmed/rsvp_declined
-- [x] `app/components/invitation/EnvelopeIntro.vue` — CSS envelope (body/flap/pocket/wax seal), idle float, GSAP open timeline (seal → flap rotationX → fade), emits 'opened'; reduced-motion = instant open, no idle float; gsap.context + matchMedia + revert cleanup
-- [x] `app/components/invitation/Countdown.vue` — 1s interval (cleared on unmount), celebration state when passed, handles null/invalid dates
-- [x] `app/pages/invite/[token].vue` — loading/404/envelope/card states; greeting + staggered name/message reveal (gsap.from, reduced-motion aware); event details (localized names/venue via Intl.DateTimeFormat ar / fr-FR); Google Maps + Calendar links; RSVP section: accept/decline buttons, attendee selector (1..max), optional note, success/declined thank-you panel with saved-response display, update-response when allow_rsvp_update
-- [x] Invitation i18n keys (ar/fr): invite.*, countdown.*
-- [x] `server/api/event.get.ts` — public event preview (settings public fields only, 60/min/IP)
-- [x] `app/components/landing/HeroParticles.vue` — canvas particles (DPR-capped 2, rAF cleaned up, disabled for reduced motion)
-- [x] `app/components/landing/EnvelopeTeaser.vue` — decorative envelope, hover lift, click peek animation (GSAP, reduced-motion aware)
-- [x] `app/pages/index.vue` — full landing: hero (glow + particles + GSAP entrance + scroll hint), about, envelope teaser, event preview (date/venue/address + Countdown), footer; ScrollTrigger section reveals via gsap.context, all reverted on unmount
-- [x] `server/utils/validators.ts` — settingsSchema (zod, optionalText helper, event_date validated+nullable)
-- [x] Settings API: GET `/api/admin/settings`, PUT `/api/admin/settings` (upsert single row, requireAdmin)
-- [x] `app/pages/admin/settings.vue` — full event settings form (names/descriptions ar+fr, datetime-local date, venues, address, cover image URL, allow_rsvp_update, default_max_attendees), loading skeleton, saved/error feedback
-- [x] i18n keys: landing.*, settings.*, footer.rights
+- [x] Phases 1–5 (see CHANGELOG): foundation, auth, guest CRUD, links, Excel import, landing, invitation + RSVP, settings
+- [x] Phase 6: analytics dashboard (GET /api/admin/stats + /admin: stat cards, RSVP donut, 14-day activity bars, refresh/skeleton/error/empty states)
+- [x] `app/components/invitation/InviteContent.vue` — invitation card presentation extracted from /invite/[token] (greeting, name, event details, countdown, Maps/Calendar links); optional `lang` prop overrides the UI locale (Countdown gained the same prop); `.reveal` classes kept for the parent's GSAP stagger
+- [x] `/invite/[token]` refactored to use InviteContent — RSVP logic and envelope flow untouched
+- [x] `/admin/preview` — admin invitation preview (README §15): real settings from /api/admin/settings, editable sample guest name, العربية/Français toggle, mobile (max-w-430) / desktop (max-w-2xl) frames over the purple gradient, note that RSVP section only appears in real invitations, settings-missing state with link to /admin/settings
+- [x] Sidebar: nav.preview link; i18n keys preview.* (ar + fr)
 
 ## In Progress
 - (nothing)
 
 ## Known Issues
-- Migrations 0001 + 0002 still unapplied; ALL flows (login, CRUD, import, invitation, RSVP, settings, landing) untested — no runtime server allowed in session
-- Animations (landing + envelope) verified only by build + typecheck, not in a browser
-- 3D graduation cap scene (README §4) deferred — landing/invitation use CSS + canvas particles + GSAP instead; install Three/TresJS only if the owner still wants real 3D
+- Migrations 0001 + 0002 still unapplied; ALL flows untested at runtime — no runtime server allowed in session
+- Animations verified only by build + typecheck, not in a browser
+- 3D graduation cap scene (README §4) deferred — CSS + canvas particles + GSAP shipped instead
 - Cover image is a URL field; Supabase Storage upload deferred
-- Nuxt 4.7 typed $fetch gotcha: a static route segment (e.g. /api/admin/guests/export) collides with [id] routes — `${string}` matches both and the method union collapses to GET. Exports live under /api/admin/export/*
-- event_settings row must exist (create via /admin/settings) before landing/invitation show event data; they degrade gracefully to nulls
+- Nuxt 4.7 typed $fetch gotcha: static route segments collide with [id] routes — exports live under /api/admin/export/*
+- event_settings row must exist (via /admin/settings) before landing/invitation/preview show event data
 
 ## Technical Context
-- Public token flow: /invite/{64-hex} → GET /api/invitations/[token] → zod regex → rateLimit → tokenHash lookup
-- RSVP clamping: attendance_count = min(max(1, body||1), guest.max_attendees); declined forces 0
-- GSAP: gsap.context(fn, rootRef) in onMounted, matchMedia for prefers-reduced-motion, ctx.revert() in onUnmounted; gsap imported directly from 'gsap'
-- Route namespace note: keep static files OUT of dynamic segment dirs (see Known Issues)
-- Components: components/invitation/{EnvelopeIntro,Countdown}.vue (auto-imported)
-- Export endpoints: /api/admin/export/guests?filter=...
+- InviteContent props: { firstName, lastName, event: <8 event fields> | null, lang?: 'ar'|'fr' }; derived (eventName/venue/date/maps/calendar) computed inside it
+- GSAP in [token].vue still targets `.reveal` — works because gsap.context(fn, cardRoot) scans the child component's DOM too
+- Preview frame: inline linear-gradient(160deg, #3c1e6b, #5d3598) mimics the page background
+- Stats endpoint: /api/admin/stats (see previous notes); Charts: conic-gradient donut + CSS bars
 
 ## Last Validation
 - Command: npx nuxt typecheck && npx nuxt build
 - Result: 0 TS errors; build complete
 
 ## Next Actions
-1. Apply migrations 0001 + 0002 in Supabase SQL editor; create the admin user; then end-to-end test: login → /admin/settings (fill event) → landing shows event → guest create/import → copy link → /invite/token → RSVP
-2. Analytics dashboard (/admin): stats from DB (guests count, confirmed/declined/pending, viewed, response rate) + RSVP distribution — DB-driven only
-3. Decide on real 3D cap scene (Three/TresJS) vs current CSS/GSAP visuals; if 3D, dynamic import + WebGL fallback
-4. Finalization: end-to-end tests, responsive/RTL pass, perf pass, deployment
+1. Apply migrations 0001 + 0002; create admin user; end-to-end test the full flow (login → settings → import → link → invite → RSVP → dashboard → preview)
+2. Finalization (Phase 7): automated tests (token valid/invalid/unknown, RSVP repeat, admin authz, excel dupes, RLS), responsive/RTL pass, perf pass (bundle check: no 3D libs), deployment setup
+3. Decide on real 3D cap scene (Three/TresJS) vs current visuals
