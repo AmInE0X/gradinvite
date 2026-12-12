@@ -20,7 +20,7 @@
 
 ## Admin Dashboard
 - [x] Guest management
-- [ ] Excel import
+- [x] Excel import
 - [x] Invitation links
 - [ ] Analytics
 

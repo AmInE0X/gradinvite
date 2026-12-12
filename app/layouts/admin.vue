@@ -4,6 +4,7 @@ const { locale, setLocale, t } = useLocale()
 const links = [
   { to: '/admin', key: 'nav.dashboard' as const },
   { to: '/admin/guests', key: 'nav.guests' as const },
+  { to: '/admin/import', key: 'nav.import' as const },
   { to: '/admin/settings', key: 'nav.settings' as const },
 ]
 

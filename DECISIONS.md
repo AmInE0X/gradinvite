@@ -31,3 +31,10 @@
 - Reason: lighter than @supabase/ssr; keeps Supabase tokens entirely server-side; every admin endpoint guards with requireAdmin(event)
 - Alternatives: @supabase/ssr cookie-based Supabase session; JWT in localStorage (rejected: XSS-readable)
 - Consequences: SESSION_SECRET env (falls back to SUPABASE_SERVICE_ROLE_KEY in dev); in-memory login rate limit (5/15min per IP) is per-process — needs a shared store if horizontally scaled; logout cannot revoke signed cookies before expiry (rotate SESSION_SECRET to revoke all)
+
+## Decision: Excel parsing via ExcelJS
+- Date: 2026-12-12
+- Choice: exceljs for import parsing, export generation, and the downloadable template
+- Reason: npm `xlsx` (SheetJS) is stale with known advisories; exceljs is maintained, typed, and server-side only. Legacy .xls is NOT supported — the UI tells the user to convert to .xlsx
+- Alternatives: xlsx npm package (outdated, advisory-laden); SheetJS CDN build (manual vendoring)
+- Consequences: accepted file types are .xlsx and .csv only; import is two-step stateless (preview then confirm re-uploads the file) so no server-side session state
