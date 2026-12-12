@@ -10,6 +10,7 @@
 ## Invitation Experience
 - [x] Personalized invitation
 - [x] Envelope animation
+- [x] 3D graduation cap gate (Three.js, lazy-loaded, envelope fallback) — browser verification pending
 - [x] Guest name reveal
 - [ ] Responsive design (built mobile-first, needs device testing)
 

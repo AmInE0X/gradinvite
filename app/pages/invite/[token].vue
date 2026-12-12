@@ -175,7 +175,12 @@ useHead({ title: () => `${t('site.name')} — ${t('site.tagline')}` })
     </div>
 
     <template v-else-if="data">
-      <InvitationEnvelopeIntro v-if="!opened" @opened="onOpened" />
+      <InvitationGate3D
+        v-if="!opened"
+        :first-name="data.guest.first_name"
+        :last-name="data.guest.last_name"
+        @opened="onOpened"
+      />
 
       <article v-else ref="cardRoot" class="mx-auto max-w-2xl px-6 py-16">
         <InvitationInviteContent

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-13 (4)
+- 3D gate object replaced (owner request): the graduation cap is now a 3D TecHouse envelope — back/front panels, a top flap (ShapeGeometry, pivoted at its top edge) that folds back on open, a wax seal carrying the TecHouse mark (house + "TH") drawn on a CanvasTexture (the owner's logo image was unreadable in session, so no external asset), and a letter plane that slides out mid-animation before the GSAP rise/spin/fade hands off to the card. Same fallbacks, teardown, lazy chunking and page contract as before. Tests/typecheck/build clean.
+
+## 2026-12-13 (3)
+- Event details redesigned to match the TecHouse اختتام example: three outlined tiles in a 3-column grid (التاريخ / الساعة / المكان), each a 20px-radius box with a 2px lavender border, small lavender label on top and bold white value below, centered; venue address as a small muted line; maps/calendar buttons below as pill buttons (primary lavender fill, secondary lavender outline) like the example's .btns. Replaces the earlier notched-ticket design. Date/time split retained (invite.time key ar+fr, invite.date shortened, landing split too). Regression test asserts the tile rows render. 35/35 tests, typecheck and build clean.
+
+## 2026-12-13 (2)
+- 3D gate (inspired by the TecHouse example): new app/components/invitation/Gate3D.vue — a procedural Three.js graduation cap (board, mortarboard base, top button, tassel cord + knob; colors 0x2a1454 / 0xd8cce8) floating over 320 drifting particles, with ambient + directional + lavender point lighting, pointer parallax on hover-capable devices, and a GSAP open timeline (cap spin/rise/scale, particle size burst, stage fade) that emits 'opened' into the existing page flow. three.js is dynamically imported inside onMounted (verified: separate ~742 KB chunk, referenced only by the Gate3D chunk — not the entry bundle). Fallbacks: prefers-reduced-motion, missing WebGL, or any init error render the existing CSS envelope; full teardown on unmount (animation loop, ResizeObserver, geometry/material disposal, renderer.dispose + forceContextLoss). SSR renders a deterministic 'pending' gate shell (guest name + disabled button) so hydration is unaffected. Wired into /invite/[token] (InvitationGate3D, per Nuxt 4 path-prefix naming); invite.gateHint i18n key added (ar/fr); page-open regression test registers Gate3D and exercises the fallback path. 35/35 tests, typecheck and build clean; SSR of the gate verified over HTTP on the production build with the real invite token. NOT yet verified in a real browser (no browser in session).
+
 ## 2026-12-12
 - Phase 1: Nuxt 4 scaffold, Tailwind v4 tokens, RTL default, folder structure, env example, progress files.
 - Fonts self-hosted via @fontsource-variable (Cairo, Playfair Display, Inter); i18n composable (ar/fr, dir switching, localStorage persistence); landing placeholder with language switcher.

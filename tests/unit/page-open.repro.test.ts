@@ -62,6 +62,7 @@ const fullEvent = {
 
 import InvitePage from '../../app/pages/invite/[token].vue'
 import EnvelopeIntro from '../../app/components/invitation/EnvelopeIntro.vue'
+import Gate3D from '../../app/components/invitation/Gate3D.vue'
 import InviteContent from '../../app/components/invitation/InviteContent.vue'
 import Countdown from '../../app/components/invitation/Countdown.vue'
 
@@ -78,6 +79,9 @@ async function mountAndOpen(data: unknown): Promise<HTMLDivElement> {
   })
   const app = createApp(SuspenseHost)
   app.component('InvitationEnvelopeIntro', EnvelopeIntro)
+  // happy-dom's getContext() returns null, so Gate3D falls back to the
+  // envelope — the open-click flow below exercises the fallback path.
+  app.component('InvitationGate3D', Gate3D)
   app.component('InvitationInviteContent', InviteContent)
   app.component('InvitationCountdown', Countdown)
   app.component('NuxtLink', defineComponent({ props: ['to'], template: '<a><slot /></a>' }))
@@ -105,6 +109,12 @@ describe('regression: full invite open flow', () => {
     expect(article).toBeTruthy()
     expect(article!.textContent).toContain('Ahmed')
     expect(article!.textContent).toContain('invite.rsvpTitle')
+    // Ticket-style event details: date / time / venue rows must render
+    // (InviteContent resolves labels through the real translations table).
+    expect(article!.textContent).toContain('التاريخ')
+    expect(article!.textContent).toContain('الساعة')
+    expect(article!.textContent).toContain('المكان')
+    expect(article!.textContent).toContain('القاعة')
     // The reveal watchdog must have cleared any GSAP hidden state.
     for (const el of article!.querySelectorAll<HTMLElement>('.reveal')) {
       expect(el.style.visibility).not.toBe('hidden')

@@ -23,12 +23,14 @@
     "lucide-vue-next": "^1.0.0",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
+    "three": "^0.187.0",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",

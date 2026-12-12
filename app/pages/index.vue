@@ -29,7 +29,12 @@ const eventDate = computed(() => {
 })
 const formattedDate = computed(() =>
   eventDate.value
-    ? new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar' : 'fr-FR', { dateStyle: 'full', timeStyle: 'short' }).format(eventDate.value)
+    ? new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar' : 'fr-FR', { dateStyle: 'full' }).format(eventDate.value)
+    : null,
+)
+const formattedTime = computed(() =>
+  eventDate.value
+    ? new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar' : 'fr-FR', { timeStyle: 'short' }).format(eventDate.value)
     : null,
 )
 
@@ -108,6 +113,10 @@ onUnmounted(() => ctx?.revert())
         <div v-if="formattedDate">
           <dt class="text-xs tracking-widest text-mist">{{ t('invite.date') }}</dt>
           <dd class="mt-1 text-white">{{ formattedDate }}</dd>
+        </div>
+        <div v-if="formattedTime">
+          <dt class="text-xs tracking-widest text-mist">{{ t('invite.time') }}</dt>
+          <dd class="mt-1 text-white" dir="ltr">{{ formattedTime }}</dd>
         </div>
         <div v-if="venue">
           <dt class="text-xs tracking-widest text-mist">{{ t('invite.venue') }}</dt>

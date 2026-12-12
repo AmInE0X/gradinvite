@@ -35,14 +35,14 @@ const eventDate = computed(() => {
   const d = new Date(iso)
   return Number.isNaN(d.getTime()) ? null : d
 })
-const formattedDate = computed(() =>
-  eventDate.value
-    ? new Intl.DateTimeFormat(activeLang.value === 'ar' ? 'ar' : 'fr-FR', {
-        dateStyle: 'full',
-        timeStyle: 'short',
-      }).format(eventDate.value)
-    : null,
-)
+const formattedDate = computed(() => {
+  if (!eventDate.value) return null
+  return new Intl.DateTimeFormat(activeLang.value === 'ar' ? 'ar' : 'fr-FR', { dateStyle: 'full' }).format(eventDate.value)
+})
+const formattedTime = computed(() => {
+  if (!eventDate.value) return null
+  return new Intl.DateTimeFormat(activeLang.value === 'ar' ? 'ar' : 'fr-FR', { timeStyle: 'short' }).format(eventDate.value)
+})
 const mapsUrl = computed(() =>
   props.event?.venue_address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(props.event.venue_address)}`
@@ -80,30 +80,36 @@ const calendarUrl = computed(() => {
       </p>
     </header>
 
-    <!-- Event details -->
-    <section v-if="event" class="reveal mt-12 rounded-2xl border border-white/10 bg-white/5 p-6">
-      <h2 class="text-lg font-semibold text-white">{{ t('invite.details') }}</h2>
-      <dl class="mt-4 space-y-3 text-sm">
-        <div v-if="formattedDate" class="flex flex-wrap gap-2">
-          <dt class="text-mist">{{ t('invite.date') }}:</dt>
-          <dd class="text-white">{{ formattedDate }}</dd>
+    <!-- Event details: three outlined tiles (TecHouse اختتام style) -->
+    <section v-if="event" class="reveal mt-12">
+      <h2 class="sr-only">{{ t('invite.details') }}</h2>
+      <div
+        role="group"
+        :aria-label="t('invite.details')"
+        class="grid grid-cols-3 gap-2.5"
+      >
+        <div v-if="formattedDate" class="rounded-[20px] border-2 border-lavender px-1.5 py-3.5 text-center">
+          <em class="block text-xs font-extrabold not-italic tracking-wide text-lavender">{{ t('invite.date') }}</em>
+          <b class="mt-0.5 block text-[15px] font-bold leading-[1.5] text-white">{{ formattedDate }}</b>
         </div>
-        <div v-if="venue" class="flex flex-wrap gap-2">
-          <dt class="text-mist">{{ t('invite.venue') }}:</dt>
-          <dd class="text-white">{{ venue }}</dd>
+        <div v-if="formattedTime" class="rounded-[20px] border-2 border-lavender px-1.5 py-3.5 text-center">
+          <em class="block text-xs font-extrabold not-italic tracking-wide text-lavender">{{ t('invite.time') }}</em>
+          <b class="mt-0.5 block text-[15px] font-bold leading-[1.5] text-white" dir="ltr">{{ formattedTime }}</b>
         </div>
-        <div v-if="event.venue_address" class="flex flex-wrap gap-2">
-          <dt class="text-mist">{{ t('invite.address') }}:</dt>
-          <dd class="text-white" dir="ltr">{{ event.venue_address }}</dd>
+        <div v-if="venue" class="rounded-[20px] border-2 border-lavender px-1.5 py-3.5 text-center">
+          <em class="block text-xs font-extrabold not-italic tracking-wide text-lavender">{{ t('invite.venue') }}</em>
+          <b class="mt-0.5 block text-[15px] font-bold leading-[1.5] text-white">{{ venue }}</b>
+          <span v-if="event.venue_address" class="mt-0.5 block text-xs text-mist" dir="ltr">{{ event.venue_address }}</span>
         </div>
-      </dl>
-      <div class="mt-5 flex flex-wrap gap-3 text-sm">
+      </div>
+
+      <div class="mt-6 flex flex-wrap justify-center gap-2.5">
         <a
           v-if="mapsUrl"
           :href="mapsUrl"
           target="_blank"
           rel="noopener"
-          class="rounded-lg border border-white/20 px-4 py-2 text-white transition-colors hover:bg-white/10"
+          class="min-w-[150px] flex-1 rounded-full border-2 border-lavender px-4 py-3 text-center text-[15px] font-extrabold text-lavender transition-colors hover:bg-lavender/10"
         >
           {{ t('invite.maps') }}
         </a>
@@ -112,7 +118,7 @@ const calendarUrl = computed(() => {
           :href="calendarUrl"
           target="_blank"
           rel="noopener"
-          class="rounded-lg border border-white/20 px-4 py-2 text-white transition-colors hover:bg-white/10"
+          class="min-w-[150px] flex-1 rounded-full bg-lavender px-4 py-3 text-center text-[15px] font-extrabold text-white transition-opacity hover:opacity-90"
         >
           {{ t('invite.addCalendar') }}
         </a>
