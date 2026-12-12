@@ -39,6 +39,26 @@ export const rsvpSchema = z.object({
 
 export const invitationTokenSchema = z.string().regex(/^[0-9a-f]{64}$/, 'Invalid token')
 
+const optionalText = (max: number) =>
+  z.preprocess(emptyToUndefined, z.string().trim().max(max).optional()).transform((v) => v ?? null)
+
+export const settingsSchema = z.object({
+  event_name: z.string().trim().min(1).max(200),
+  event_name_ar: optionalText(200),
+  event_name_fr: optionalText(200),
+  description_ar: optionalText(2000),
+  description_fr: optionalText(2000),
+  event_date: z.preprocess(emptyToUndefined, z.string().optional())
+    .refine((v) => !v || !Number.isNaN(Date.parse(v)), 'Invalid date')
+    .transform((v) => v ?? null),
+  venue_ar: optionalText(200),
+  venue_fr: optionalText(200),
+  venue_address: optionalText(300),
+  cover_image: optionalText(500),
+  allow_rsvp_update: z.boolean().default(true),
+  default_max_attendees: z.coerce.number().int().min(1).max(20).default(2),
+})
+
 export function firstZodIssue(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'Invalid input'
 }
