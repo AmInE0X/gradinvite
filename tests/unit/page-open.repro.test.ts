@@ -113,7 +113,7 @@ describe('regression: full invite open flow', () => {
     expect(host.textContent).toContain('Ahmed')
     expect(host.textContent).toContain('إكرام دليل')
     expect(host.textContent).toContain('التاريخ')
-    expect(host.textContent).toContain('الساعة')
+    expect(host.textContent).toContain('التوقيت')
     expect(host.textContent).toContain('المركب الرياضي')
     // The reveal watchdog must have cleared any GSAP hidden state.
     for (const el of card!.querySelectorAll<HTMLElement>('.reveal')) {

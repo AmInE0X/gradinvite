@@ -210,17 +210,24 @@ useHead({
           <div class="hero">
             <div class="top">
               <img class="logo" src="/images/techoouse-logo.jpg" alt="TecHouse" />
-              <small>الجمهورية الجزائرية الديمقراطية الشعبية<br />وزارة الشباب<br />مديرية الشباب والرياضة لولاية بشار</small>
+<small>
+  الجمهورية الجزائرية الديمقراطية الشعبية<br />
+  وزارة الشباب<br />
+  مديرية الشباب والرياضة لولاية بشار<br />
+  برنامج تأهيل القيادات الشبابية<br />
+  مركز الترفيه العلمي بشار<br />
+  نادي tecHouse
+</small>
               <img class="logo" src="/images/dz-young-leaders.jpg" alt="DZ Young Leaders" />
             </div>
             <div class="seal">
-              <img src="/images/invitation-seal.jpg" alt="دعوة" />
+              <img src="/images/invitation-seal.png" class="inv" alt="دعوة" />
             </div>
           </div>
 
           <div ref="cardRoot" class="body">
             <div class="guest rv">
-              <div class="gl">دعوة خاصة إلى</div>
+              <div class="gl"> دعوة خاصة إلى السيد (ة)</div>
               <div class="gn">{{ guestName }}</div>
               <figure v-if="guestImageUrl && !guestPhotoFailed" ref="photoFrame" class="guest-photo">
                 <img
@@ -295,7 +302,7 @@ useHead({
             </div>
 
             <p class="rv">إن حضوركم الكريم يشكل دعمًا معنويًا هائلًا لهذه المبادرة الشبابية، وتقديرًا للجهود التي بذلها المؤطرون والمتطوعون والطلبة طوال هذه الرحلة، كما يمثل حافزًا لمواصلة الاستثمار في الطاقات الشبابية وبناء جيل يمتلك أدوات المستقبل.</p>
-            <p class="rv">متحمسون لنضرب لكم موعدًا يوم السبت 26 ديسمبر 2026 على الساعة 09:00 انطلاق عروض المشاريع، وفي 14:00 زوالًا فعاليات حفل التخرج بالمركب الرياضي الأمير نايف بولاية بشار، لنحتفي بستة أشهر من الاجتهاد، وخمسين قصة نجاح، وخطوة جديدة نحو مستقبل رقمي يصنعه الشباب.</p>
+            
             <p class="rv">في انتظار تشريفكم لنا، تفضلوا بقبول فائق عبارات التقدير والاحترام.</p>
             <div class="sign rv">أسرة TecHouse</div>
           </div>
@@ -449,13 +456,26 @@ useHead({
 .seal {
   position: relative;
   margin: 18px auto -1px;
+  width: min(100%, 340px);
+  height: calc(min(100%, 340px) / 2 + 11px);
   background: var(--card);
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  padding: 20px 20px 4px;
-  max-width: 420px;
+  border-radius: 999px 999px 0 0;
+  display: grid;
+  place-items: center;
+  padding: 22px 22px 0;
+  box-shadow: 0 -8px 28px rgba(30, 15, 140, 0.16);
+}
+.seal::before {
+  content: '';
+  position: absolute;
+  inset: 9px 9px 0;
+  border-radius: 999px 999px 0 0;
+  border: 1.5px solid color-mix(in srgb, var(--p2) 40%, transparent);
+  border-bottom: 0;
+  pointer-events: none;
 }
 .seal img {
-  width: 100%;
+  width: 58%;
   display: block;
   mix-blend-mode: multiply;
   border-radius: 8px;
@@ -763,6 +783,7 @@ useHead({
   opacity: 1;
   transform: none;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .rv {
     opacity: 1;
