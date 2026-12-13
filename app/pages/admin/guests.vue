@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Circle, Clock, Eye, Link as LinkIcon, MessageCircle, Pencil, RefreshCw, RotateCcw, Search, Send, Trash2, X } from 'lucide-vue-next'
+import { Check, Circle, Clock, Eye, ImagePlus, Link as LinkIcon, MessageCircle, Pencil, QrCode, RefreshCw, RotateCcw, Search, Send, Trash2, X } from 'lucide-vue-next'
 import type { Guest, GuestListResponse } from '~/types/guest'
 
 definePageMeta({ layout: 'admin' })
@@ -69,6 +69,17 @@ onMounted(load)
 
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
+// --- guest QR code ------------------------------------------------------------
+const qrGuestId = ref<string | null>(null)
+const qrUrl = ref<string | null>(null)
+const qrGuest = computed(() => items.value.find((g) => g.id === qrGuestId.value) ?? null)
+
+async function openQr(guest: Guest) {
+  qrGuestId.value = guest.id
+  qrUrl.value = null
+  qrUrl.value = await fetchInviteUrl(guest)
+}
+
 // --- row actions ------------------------------------------------------------
 const modalOpen = ref(false)
 const editingGuest = ref<Guest | null>(null)
@@ -84,6 +95,18 @@ function openEdit(guest: Guest) {
 function onSaved() {
   modalOpen.value = false
   toast.value = t('guests.saved')
+  load()
+}
+
+// --- guest invitation image ---------------------------------------------------
+const imageGuestId = ref<string | null>(null)
+const imageGuest = computed(() => items.value.find((g) => g.id === imageGuestId.value) ?? null)
+
+function openImage(guest: Guest) {
+  imageGuestId.value = guest.id
+}
+function onImageChanged(action: 'uploaded' | 'deleted') {
+  toast.value = t(action === 'uploaded' ? 'guests.image.uploaded' : 'guests.image.deleted')
   load()
 }
 
@@ -274,6 +297,12 @@ function statusLabel(kind: 'rsvp' | 'inv', value: Guest['rsvp_status'] | Guest['
                   <Send class="size-4" aria-hidden="true" />
                 </button>
                 <span class="mx-1.5 h-5 w-px bg-paper-line" aria-hidden="true" />
+                <button class="btn-icon" :title="t('guests.qr.title')" :aria-label="t('guests.qr.title')" @click="openQr(guest)">
+                  <QrCode class="size-4" aria-hidden="true" />
+                </button>
+                <button class="btn-icon" :title="t('guests.image.title')" :aria-label="t('guests.image.title')" @click="openImage(guest)">
+                  <ImagePlus class="size-4" aria-hidden="true" />
+                </button>
                 <button class="btn-icon" :title="t('guests.actions.regenerate')" :aria-label="t('guests.actions.regenerate')" @click="regenerate(guest)">
                   <RotateCcw class="size-4" aria-hidden="true" />
                 </button>
@@ -309,5 +338,7 @@ function statusLabel(kind: 'rsvp' | 'inv', value: Guest['rsvp_status'] | Guest['
     </Transition>
 
     <AdminGuestFormModal v-if="modalOpen" :guest="editingGuest" @close="modalOpen = false" @saved="onSaved" />
+    <AdminGuestImageUploader v-if="imageGuest" :guest="imageGuest" @close="imageGuestId = null" @changed="onImageChanged" />
+    <AdminGuestQrModal v-if="qrGuest" :guest="qrGuest" :url="qrUrl" @close="qrGuestId = null" />
   </section>
 </template>

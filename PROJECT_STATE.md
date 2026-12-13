@@ -1,16 +1,21 @@
 # Project State
 
 ## Last Updated
-2026-12-13 04:20 (Africa/Algiers)
+2026-12-13 13:45 (Africa/Algiers)
 
 ## Current Milestone
-Invite page rebuilt as the static TecHouse اختتام invitation (hardcoded Arabic content, light/dark, 3D gate intro, RSVP kept below the closing text); admin/settings + admin/preview + their APIs deleted. → remaining: owner browser verification, perf audit, deployment
+Per-invitee QR codes COMPLETE (client-side generation via qrcode lib, premium gold-frame 1024px PNG downloads, live-verified). Earlier: per-guest invitation image feature COMPLETE. Invite page remains the static TecHouse اختتام invitation with 3D gate intro. → remaining: owner browser verification of the image + QR UI, perf audit, deployment
 
 ## Status
-In Progress — 33 tests + typecheck + build green; SSR verified over HTTP (invite 200 with guest name, /admin/settings 404, landing 200, static images served); 3D flow needs a real browser
+In Progress — 45 tests + typecheck green (only pre-existing login.vue getSupabaseBrowserClient error); QR + image features live-verified
 
 ## Completed
 - [x] All previous entries (see CHANGELOG)
+- [x] 2026-12-13: Per-invitee QR codes. `qrcode` lib (dynamic import, lazy chunk verified — never in the entry bundle; jsqr dev-only for tests). app/utils/qr.ts (filename sanitizer keeping Arabic/French, GradInvite_QR_[Name].png, EC-level-H matrix, shared computeQrLayout geometry, 1024px canvas renderer: white bg, double gold frame, solid modules, 4-module quiet zone, name below; download via blob + object-URL cleanup). AdminGuestQrModal.vue on /admin/guests (preview + per-guest download + copy + view, loading/error states), row QrCode button, 8 guests.qr.* i18n keys ar+fr. Encodes the exact URL from the existing GET /api/admin/guests/[id]/link — no new endpoints, no token changes, nothing stored in Supabase. 7 new tests incl. jsQR decode of the rendered layout back to the exact URL + per-guest isolation + quiet-zone bounds. 45/45 tests, build clean, production-page check done with .env sourced (see Known Issues launch note).
+- [x] 2026-12-13: Per-guest invitation image feature end to end. Migration 0003 (guests.invitation_image_path TEXT NULL) applied by owner via SQL Editor; private bucket guest-invitation-images created via service-role API (5 MB limit, jpg/png/webp allowlist, no policies — deny-all model, service-role-only access); server/utils/images.ts (magic-byte sniffing, 5 MB cap, server-generated guests/<id>/<uuid>.<ext> names, streaming helper with nosniff + re-checked magic bytes); endpoints POST/GET/DELETE /api/admin/guests/[id]/image (requireAdmin; replace deletes the old object, failed DB update rolls back the upload, delete keeps the pointer on storage failure) + GET /api/invitations/[token]/image (rate-limited, generic 404, token-scoped, private max-age=300); /api/invitations/[token] now returns guest.has_image (boolean only); AdminGuestImageUploader.vue modal in /admin/guests (preview/empty/progress/success/error states, XHR progress, client validation, delete confirm) + row button; 16 guests.image.* i18n keys ar+fr; invite page framed .guest-photo under the guest name with lazy load, error fallback and subtle GSAP reveal (reduced-motion safe). Live E2E: 401s without cookie, byte-exact token-scoped delivery, 415/413/400/404 validation, replace+delete leave zero orphan objects, RSVP untouched. 38/38 tests, typecheck clean for touched files.
+- [x] 2026-12-13: RSVP section removed from /invite/[token] (script + template + styles; Check import dropped); APIs, admin and guests.rsvp.* i18n keys untouched; regression test now asserts the card instead of the RSVP article. Graduates avatar section added (GRADUATES array in the page + public/images/avatars/, initials fallback, empty by default); page-open test stubs `reactive` globally. 33/33 tests, typecheck clean, SSR smoke OK.
+- [x] 2026-12-13: invite card copy replaced with the owner's new Arabic script (same design); chips/info tiles/calendar URL updated; countdown still 14:00; test asserts 'إكرام دليل'.
+- [x] 2026-12-13: graduates avatar section live on /invite/[token] — photos app/assets/images/{amani,douib}.jpeg imported in the page (names from filenames, owner to confirm); hero site images restored to public/images after owner moved them out (broke /images/*.jpg). 33/33 tests, typecheck clean.
 - [x] Invite page rebuilt to mirror examples/دعوة حفل اختتام TecHouse.html: static Arabic content (hero logos + seal, guest block, title, stats, chips, info tiles, countdown to 2026-12-26T14:00:00+01:00 with 'حان موعد الحفل' fallback, calendar/maps pill buttons, closing text + signature, footer) with the file's light/dark token system in scoped CSS; images extracted to public/images/{techoouse-logo,dz-young-leaders,invitation-seal}.jpg; guest name (fallback 'ضيفنا الكريم') is the only DB-driven content; RSVP section kept below the closing text per owner decision; invalid/expired token behavior unchanged
 - [x] 3D envelope gate (InvitationGate3D) kept as the intro overlay per owner decision
 - [x] Deleted: app/pages/admin/settings.vue, app/pages/admin/preview.vue, server/api/admin/settings.{get,put}.ts, app/components/invitation/InviteContent.vue; admin layout nav trimmed; i18n keys nav.preview/nav.settings/settings.*/preview.* removed (ar+fr); settingsSchema + its tests removed — owner approved all deletions
@@ -28,14 +33,13 @@ In Progress — 33 tests + typecheck + build green; SSR verified over HTTP (invi
 - (nothing)
 
 ## Known Issues
-- BLOCKER: `useLocale is not defined` (500 on every SSR page). Root cause: the project directory path `gradinvite (copy)` contains a space and parentheses; globby treats `(copy)` as glob metacharacters, so Nuxt's auto-import dir scan (unimport scanDirExports over app/composables + app/utils) silently matches zero files and `useLocale` is never registered. Diagnosed and verified 2026-12-13: identical build+serve from /tmp/gradclean → GET / 200 with rendered landing, 33/33 tests pass. FIX: rename the project directory to a path without spaces/parentheses (e.g. `gradinvite-copy`), delete .nuxt/.output/node_modules/.cache, rebuild. Note: Nuxt realpaths cwd, so building via a symlink does NOT work
-- 3D intro + new static page NOT yet verified in a real browser — owner must restart the dev server and check: gate → open → card (hero, guest block, stats, chips, info, countdown, buttons, RSVP)
-- Guests have no photo column — the guest block shows a dashed-circle placeholder with the guest's initial (add a photo_url column + upload if a real photo is wanted)
+- Pre-existing: app/pages/login.vue:36 calls getSupabaseBrowserClient() which is defined nowhere in the repo — the only `nuxt typecheck` error at HEAD (unrelated to the image feature; fix or remove next session)
+- 3D intro, new static page and the NEW image UI NOT yet verified in a real browser — owner must check: gate → open → card; /admin/guests image upload/replace/delete (progress bar, ar/fr messages, mobile); framed photo on the invite
 - The invite page is Arabic-only by design (static content); the language switcher still affects admin pages and the RSVP strings
-- Sandbox blocks dev-server/background commands intermittently; use the production build for HTTP checks (node .output/server/index.mjs with .env sourced)
-- GitHub OAuth: owner must add the email shown on /auth/callback to ADMIN_EMAILS
 - Nuxt 4.7 typed $fetch gotcha: static route segments collide with [id] routes — exports live under /api/admin/export/*
 - Excel note: format the phone column as Text in Excel or leading zeros are lost
+
+RESOLVED 2026-12-13: `useLocale is not defined` SSR blocker (directory name with spaces/parentheses) — fixed by the rename to `gradinvite-copy`; guests photo placeholder — superseded by the per-guest invitation image feature (migration 0003 + bucket live)
 
 ## Technical Context
 - Nuxt 4 component naming: app/components/<dir>/<Name>.vue → <Dir><Name> (pathPrefix). New component lives in app/components/invitation/ → use InvitationGate3D in templates; registered in tests the same way
@@ -46,10 +50,11 @@ In Progress — 33 tests + typecheck + build green; SSR verified over HTTP (invi
 - Test harness: tests/unit/page-open.repro.test.ts (Suspense + stubbed Nuxt auto-imports + real GSAP), tests/unit/i18n-parity.test.ts
 
 ## Last Validation
-- Command: npm test && npx nuxt typecheck && npx nuxt build; production server + curl (invite URL, /admin/settings, /, /images/*)
-- Result: 33/33 tests; 0 TS errors; build complete; invite SSR 200 with guest name; /admin/settings 404; landing 200; static images 200
+- Command: npx vitest run && npx nuxt typecheck && npx nuxt build; production server with `.env` sourced (set -a; source .env; set +a) on a free port + curl
+- Result: 45/45 tests; only pre-existing login.vue TS error; build clean; qrcode chunks lazy-loaded (guests page only); link endpoint 200 with the real token URL resolving to a 200 /api/invitations/[token]; unauthorized → 401
 
 ## Next Actions
-1. OWNER — restart npm run dev, hard-refresh /invite/<token>: 3D cap should render; click open → card + RSVP. Console should be free of hydration warnings
-2. OWNER — GitHub login: read the rejected email on /auth/callback, add it to ADMIN_EMAILS, restart, log in
-3. Phase 7 part 2: browser/e2e pass (responsive, RTL/LTR), perf audit, deployment setup
+1. OWNER — hard-refresh /admin/guests in the browser: QR button per row → preview, Download QR (check the PNG scans with a phone), Copy Link, View Invitation; also verify the image uploader (progress bar, ar + fr messages, mobile layout)
+2. OWNER — open an invite link with an uploaded photo: framed photo under the guest name, subtle reveal animation, no photo → default design unchanged
+3. Pre-existing: login.vue calls getSupabaseBrowserClient() which does not exist anywhere in the repo (typecheck error at HEAD, unrelated to recent features) — fix or remove during the next session
+4. Phase 7: browser/e2e pass (responsive, RTL/LTR), perf audit, deployment setup

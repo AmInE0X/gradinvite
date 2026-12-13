@@ -9,6 +9,7 @@ export interface Guest {
   attendance_count: number
   max_attendees: number
   rsvp_note: string | null
+  invitation_image_path: string | null
   responded_at: string | null
   created_at: string
 }

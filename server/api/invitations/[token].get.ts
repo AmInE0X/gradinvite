@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const db = getServiceSupabase()
   const { data: guest, error } = await db
     .from('guests')
-    .select('id, first_name, last_name, invitation_status, rsvp_status, attendance_count, rsvp_note, max_attendees, responded_at')
+    .select('id, first_name, last_name, invitation_status, rsvp_status, attendance_count, rsvp_note, max_attendees, responded_at, invitation_image_path')
     .eq('token_hash', tokenHash(token.data))
     .single()
 
@@ -38,6 +38,7 @@ export default defineEventHandler(async (event) => {
       rsvp_note: guest.rsvp_note,
       max_attendees: guest.max_attendees,
       responded_at: guest.responded_at,
+      has_image: Boolean(guest.invitation_image_path),
     },
     event: settings,
     serverTime: new Date().toISOString(),

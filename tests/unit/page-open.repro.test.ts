@@ -31,9 +31,10 @@ g.useRoute = () => ({ params: { token: 'a'.repeat(64) } })
 interface CaseData {
   event: Record<string, unknown> | null
   responded: boolean
+  hasImage?: boolean
 }
 
-function makeData({ event, responded }: CaseData) {
+function makeData({ event, responded, hasImage = false }: CaseData) {
   return {
     guest: {
       first_name: 'Ahmed',
@@ -43,6 +44,7 @@ function makeData({ event, responded }: CaseData) {
       rsvp_note: null,
       max_attendees: 4,
       responded_at: responded ? new Date().toISOString() : null,
+      has_image: hasImage,
     },
     event,
     serverTime: new Date().toISOString(),
@@ -102,31 +104,42 @@ async function mountAndOpen(data: unknown): Promise<HTMLDivElement> {
 }
 
 describe('regression: full invite open flow', () => {
-  it('ends with the visible card and RSVP section after the envelope opens', async () => {
+  it('ends with the visible card after the envelope opens', async () => {
     const host = await mountAndOpen(makeData({ event: fullEvent, responded: false }))
-    const article = host.querySelector('article')
-    expect(article).toBeTruthy()
-    // Static TecHouse info tiles + RSVP section must render (labels are
-    // hardcoded Arabic; the guest name comes from the token lookup stub).
+    const card = host.querySelector('.card')
+    expect(card).toBeTruthy()
+    // Static TecHouse info tiles must render (labels are hardcoded Arabic;
+    // the guest name comes from the token lookup stub).
     expect(host.textContent).toContain('Ahmed')
+    expect(host.textContent).toContain('إكرام دليل')
     expect(host.textContent).toContain('التاريخ')
     expect(host.textContent).toContain('الساعة')
     expect(host.textContent).toContain('المركب الرياضي')
-    expect(article!.textContent).toContain('invite.rsvpTitle')
     // The reveal watchdog must have cleared any GSAP hidden state.
-    for (const el of article!.querySelectorAll<HTMLElement>('.reveal')) {
+    for (const el of card!.querySelectorAll<HTMLElement>('.reveal')) {
       expect(el.style.visibility).not.toBe('hidden')
       expect(el.style.opacity).not.toBe('0')
     }
+    // Guest has no image in this scenario — the framed photo must not render.
+    expect(host.querySelector('.guest-photo')).toBeNull()
     appCleanup(host)
   }, 20_000)
 
   it('renders the card when event settings are missing and guest already responded', async () => {
     const host = await mountAndOpen(makeData({ event: null, responded: true }))
-    const article = host.querySelector('article')
-    expect(article).toBeTruthy()
+    expect(host.querySelector('.card')).toBeTruthy()
     expect(host.textContent).toContain('Ahmed')
-    expect(article!.textContent).toContain('invite.thanksConfirmed')
+    appCleanup(host)
+  }, 20_000)
+
+  it('renders the framed guest photo only when has_image is true', async () => {
+    const host = await mountAndOpen(makeData({ event: fullEvent, responded: false, hasImage: true }))
+    const photo = host.querySelector<HTMLImageElement>('.guest-photo img')
+    expect(photo).toBeTruthy()
+    // The image URL is token-scoped; it can never point at another guest.
+    expect(photo!.getAttribute('src')).toBe('/api/invitations/' + 'a'.repeat(64) + '/image')
+    expect(photo!.getAttribute('loading')).toBe('lazy')
+    expect(photo!.getAttribute('alt')).toContain('Ahmed')
     appCleanup(host)
   }, 20_000)
 })

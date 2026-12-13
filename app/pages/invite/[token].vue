@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { Check } from 'lucide-vue-next'
-
 interface InvitationData {
   guest: {
     first_name: string
@@ -10,6 +8,7 @@ interface InvitationData {
     rsvp_note: string | null
     max_attendees: number
     responded_at: string | null
+    has_image: boolean
   }
   event: unknown | null
   serverTime: string
@@ -34,17 +33,40 @@ const guestName = computed(() => {
   return full || 'ضيفنا الكريم'
 })
 
+// --- guest personalized photo (served only for this token's guest) ------------
+const guestImageUrl = computed(() =>
+  data.value?.guest.has_image ? `/api/invitations/${token.value}/image` : '',
+)
+const guestPhotoFailed = ref(false)
+const photoFrame = ref<HTMLElement | null>(null)
+
+async function revealPhoto() {
+  const frame = photoFrame.value
+  if (!frame || guestPhotoFailed.value) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  try {
+    const { gsap } = await import('gsap')
+    gsap.fromTo(
+      frame,
+      { opacity: 0, y: 14, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.7, ease: 'power2.out', clearProps: 'all' },
+    )
+  } catch {
+    // Animation is decorative — the photo simply appears without it.
+  }
+}
+
 // --- intro overlay (3D gate; falls back to the CSS envelope) ------------------
 const opened = ref(false)
 
 // --- static event content (hardcoded, mirrors the TecHouse invitation) -------
-const EVENT_TITLE = 'حفل اختتام TecHouse'
+const EVENT_TITLE = 'حفل اختتام وتخرج TecHouse'
 const EVENT_DATETIME = '2026-12-26T14:00:00+01:00'
 const VENUE = 'المركب الرياضي للأمير نايف - بشار'
 const CALENDAR_URL =
   'https://calendar.google.com/calendar/render?action=TEMPLATE' +
   `&text=${encodeURIComponent(EVENT_TITLE)}` +
-  '&dates=20261226T130000Z/20261226T160000Z' +
+  '&dates=20261226T080000Z/20261226T160000Z' +
   `&location=${encodeURIComponent('المركب الرياضي للأمير نايف بشار')}`
 const MAPS_URL =
   'https://www.google.com/maps/search/?api=1&query=' +
@@ -55,12 +77,24 @@ const STATS = [
   { value: '4', label: 'تخصصات' },
   { value: '50', label: 'مبرمجًا متخرجًا' },
 ]
-const CHIPS = ['برمجة المواقع', 'برمجة تطبيقات الهاتف', 'الذكاء الاصطناعي', 'التصميم']
+const CHIPS = ['تطوير الويب', 'تطوير تطبيقات الهاتف', 'الذكاء الاصطناعي', 'التصميم الرقمي']
+// --- graduates (static avatars) ------------------------------------------------
+
 const INFO = [
   { label: 'التاريخ', lines: ['السبت', '26 ديسمبر 2026'] },
-  { label: 'التوقيت', lines: ['الساعة', '14:00'] },
+  { label: 'التوقيت', lines: ['09:00 عروض المشاريع', '14:00 حفل التخرج'] },
   { label: 'المكان', lines: ['المركب الرياضي', 'للأمير نايف - بشار'] },
 ]
+
+const failedAvatars = ref<Record<string, boolean>>({})
+
+function graduateInitials(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0] ?? '')
+    .join(' ')
+}
 
 // --- countdown (SSR-safe: clock starts on mount) -------------------------------
 const now = ref<number | null>(null)
@@ -126,57 +160,6 @@ watch(cardRoot, (root) => {
 })
 onUnmounted(() => revealObserver?.disconnect())
 
-// --- RSVP ---------------------------------------------------------------------
-const rsvpChoice = ref<'confirmed' | 'declined' | null>(null)
-const attendanceCount = ref(1)
-const note = ref('')
-const submitting = ref(false)
-const submitted = ref(false)
-const rsvpError = ref('')
-const editing = ref(false)
-
-const savedRsvp = computed(() => data.value?.guest.rsvp_status ?? 'pending')
-const hasResponded = computed(() => Boolean(data.value?.guest.responded_at))
-const showForm = computed(
-  () => !hasResponded.value || (data.value?.event as { allow_rsvp_update?: boolean } | null)?.allow_rsvp_update !== false || editing.value,
-)
-
-function choose(choice: 'confirmed' | 'declined') {
-  rsvpChoice.value = choice
-  if (choice === 'confirmed') {
-    attendanceCount.value = data.value?.guest.attendance_count || 1
-  }
-}
-
-async function submitRsvp() {
-  if (submitting.value || !rsvpChoice.value) return
-  submitting.value = true
-  rsvpError.value = ''
-  try {
-    const res = await $fetch<{ guest: InvitationData['guest'] }>(`/api/invitations/${token.value}/rsvp`, {
-      method: 'POST',
-      body: {
-        status: rsvpChoice.value,
-        attendance_count: rsvpChoice.value === 'confirmed' ? attendanceCount.value : undefined,
-        note: note.value || undefined,
-      },
-    })
-    if (data.value) data.value.guest = res.guest
-    submitted.value = true
-    editing.value = false
-  } catch {
-    rsvpError.value = t('invite.rsvpError')
-  } finally {
-    submitting.value = false
-  }
-}
-
-const responseLabel = computed(() => {
-  if (savedRsvp.value === 'confirmed') return t('guests.rsvp.confirmed')
-  if (savedRsvp.value === 'declined') return t('guests.rsvp.declined')
-  return t('guests.rsvp.pending')
-})
-
 function reloadPage() {
   window.location.reload()
 }
@@ -239,10 +222,19 @@ useHead({
             <div class="guest rv">
               <div class="gl">دعوة خاصة إلى</div>
               <div class="gn">{{ guestName }}</div>
+              <figure v-if="guestImageUrl && !guestPhotoFailed" ref="photoFrame" class="guest-photo">
+                <img
+                  :src="guestImageUrl"
+                  :alt="guestName"
+                  loading="lazy"
+                  @load="revealPhoto"
+                  @error="guestPhotoFailed = true"
+                />
+              </figure>
             </div>
 
-            <h1 class="rv">يتشرف نادي <b>TecHouse</b><br />بدعوتكم لحضور حفل تخرج الدفعة الاولى من برنامجه التكويني</h1>
-            <p class="rv">برنامجنا مبادرة تطوعية تُمكّن الشباب في مجالات التقنية والتكنولوجيا، في إطار برنامج DZ Young Leaders لتأهيل القيادات الشبابية.</p>
+            <h1 class="rv">يتشرف نادي <b>TecHouse</b><br />بدعوتكم لحضور حفل اختتام وتخرج الدفعة الأولى من برنامجه التكويني</h1>
+            <p class="rv">في إطار تجسيد رؤيتنا الرامية إلى تمكين الشباب الجزائري وتعزيز قدراته في المجال الرقمي والتكنولوجي، تتشرف القائدة <span class="hl">إكرام دليل</span>، رئيسة نادي TecHouse، بدعوتكم لحضور الحفل وتتويج دفعة متميزة من الشباب المبدع.</p>
 
             <div class="stats rv">
               <div v-for="stat in STATS" :key="stat.label">
@@ -251,9 +243,31 @@ useHead({
               </div>
             </div>
 
+            <p class="rv">لقد مثّل هذا البرنامج رحلة تكوينية استمرت على مدار أكثر من ستة أشهر، سعى خلالها النادي إلى تحويل شغف الشباب بالتكنولوجيا إلى مهارات عملية وكفاءات قادرة على الابتكار وصناعة الحلول، من خلال أربع مسارات متخصصة، ليختتم البرنامج بسبعة مشاريع تقنية تحل العديد من المشاكل المجتمعية.</p>
+
             <div class="chips rv">
               <span v-for="chip in CHIPS" :key="chip">{{ chip }}</span>
             </div>
+
+            <p class="rv">وإذ نصل اليوم إلى محطة التتويج، نفخر بالاحتفاء بتخرج 50 مبرمجًا ومبدعًا رقميًا، بعد مسيرة حافلة بالتعلم والتطبيق والعمل الجماعي، ليكون هذا الإنجاز شاهدًا على ما يمكن أن يحققه الشباب حين تتاح لهم فرص التكوين والتأطير والمرافقة.</p>
+
+            <!-- <section v-if="GRADUATES.length" class="grads rv">
+              <h3 class="grads-title">تخرج معنا</h3>
+              <div class="grads-grid">
+                <figure v-for="g in GRADUATES" :key="g.name" class="grad">
+                  <span v-if="!g.img || failedAvatars[g.name]" class="grad-fallback">{{ graduateInitials(g.name) }}</span>
+                  <img
+                    v-else
+                    class="grad-photo"
+                    :src="g.img"
+                    :alt="g.name"
+                    loading="lazy"
+                    @error="failedAvatars[g.name] = true"
+                  />
+                  <figcaption>{{ g.name }}</figcaption>
+                </figure>
+              </div>
+            </section> -->
 
             <div class="info rv">
               <div v-for="item in INFO" :key="item.label">
@@ -280,88 +294,10 @@ useHead({
               <a class="btn b2" target="_blank" rel="noopener" :href="MAPS_URL">افتح الموقع على الخريطة</a>
             </div>
 
-            <p class="rv">إن تشريفكم لنا بالحضور سيكون مصدر اعتزاز ودعم كبير لهؤلاء الشباب، وتتويجًا لمسار من الجهد والمثابرة، بما يسهم في بناء جيل قادر على مواكبة التحولات الرقمية وصناعة مستقبل أفضل.</p>
-            <p class="rv">وفي انتظار تشريفكم بالحضور، تقبلوا منا أسمى عبارات التقدير والاحترام.</p>
+            <p class="rv">إن حضوركم الكريم يشكل دعمًا معنويًا هائلًا لهذه المبادرة الشبابية، وتقديرًا للجهود التي بذلها المؤطرون والمتطوعون والطلبة طوال هذه الرحلة، كما يمثل حافزًا لمواصلة الاستثمار في الطاقات الشبابية وبناء جيل يمتلك أدوات المستقبل.</p>
+            <p class="rv">متحمسون لنضرب لكم موعدًا يوم السبت 26 ديسمبر 2026 على الساعة 09:00 انطلاق عروض المشاريع، وفي 14:00 زوالًا فعاليات حفل التخرج بالمركب الرياضي الأمير نايف بولاية بشار، لنحتفي بستة أشهر من الاجتهاد، وخمسين قصة نجاح، وخطوة جديدة نحو مستقبل رقمي يصنعه الشباب.</p>
+            <p class="rv">في انتظار تشريفكم لنا، تفضلوا بقبول فائق عبارات التقدير والاحترام.</p>
             <div class="sign rv">أسرة TecHouse</div>
-
-            <!-- RSVP -->
-            <article class="rsvp rv">
-              <template v-if="submitted || (hasResponded && !editing)">
-                <div class="rsvp-done">
-                  <span class="rsvp-badge" :class="{ 'rsvp-badge--quiet': savedRsvp === 'declined' }">
-                    <Check aria-hidden="true" />
-                  </span>
-                  <p v-if="savedRsvp === 'confirmed'" class="rsvp-strong">{{ t('invite.thanksConfirmed') }}</p>
-                  <p v-else-if="savedRsvp === 'declined'" class="rsvp-strong">{{ t('invite.thanksDeclined') }}</p>
-                  <p v-if="hasResponded" class="rsvp-muted">
-                    {{ t('invite.yourResponse') }} {{ responseLabel }}
-                    <template v-if="savedRsvp === 'confirmed'"> ({{ data.guest.attendance_count }})</template>
-                  </p>
-                  <button
-                    v-if="hasResponded && showForm && !submitted"
-                    type="button"
-                    class="rsvp-btn rsvp-btn--ghost"
-                    @click="editing = true"
-                  >
-                    {{ t('invite.updateResponse') }}
-                  </button>
-                </div>
-              </template>
-
-              <template v-else>
-                <h2 class="rsvp-title">{{ t('invite.rsvpTitle') }}</h2>
-
-                <div class="rsvp-choices">
-                  <button
-                    type="button"
-                    class="rsvp-choice rsvp-choice--yes"
-                    :class="{ 'is-on': rsvpChoice === 'confirmed' }"
-                    :aria-pressed="rsvpChoice === 'confirmed'"
-                    @click="choose('confirmed')"
-                  >
-                    <span class="rsvp-choice-mark"><Check aria-hidden="true" /></span>
-                    {{ t('invite.accept') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="rsvp-choice rsvp-choice--no"
-                    :class="{ 'is-on': rsvpChoice === 'declined' }"
-                    :aria-pressed="rsvpChoice === 'declined'"
-                    @click="choose('declined')"
-                  >
-                    <span class="rsvp-choice-mark"><Check aria-hidden="true" /></span>
-                    {{ t('invite.decline') }}
-                  </button>
-                </div>
-
-                <form v-if="rsvpChoice" class="rsvp-form" @submit.prevent="submitRsvp">
-                  <div v-if="rsvpChoice === 'confirmed' && data.guest.max_attendees > 1">
-                    <label class="rsvp-label" for="attendees">{{ t('invite.attendees') }}</label>
-                    <select id="attendees" v-model.number="attendanceCount" class="rsvp-input">
-                      <option v-for="n in data.guest.max_attendees" :key="n" :value="n">{{ n }}</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label class="rsvp-label" for="note">{{ t('invite.note') }}</label>
-                    <textarea
-                      id="note"
-                      v-model="note"
-                      rows="3"
-                      maxlength="1000"
-                      :placeholder="t('invite.notePlaceholder')"
-                      class="rsvp-input"
-                    />
-                  </div>
-
-                  <p v-if="rsvpError" role="alert" class="rsvp-error">{{ rsvpError }}</p>
-
-                  <button type="submit" :disabled="submitting" class="rsvp-btn rsvp-btn--primary rsvp-btn--wide">
-                    {{ t('invite.submit') }}
-                  </button>
-                </form>
-              </template>
-            </article>
           </div>
 
           <div class="foot">
@@ -549,6 +485,11 @@ useHead({
   color: var(--mut);
   font-size: 16px;
 }
+.body p .hl {
+  color: var(--p2);
+  font-size: 17px;
+  font-weight: 700;
+}
 
 .guest {
   text-align: center;
@@ -563,6 +504,22 @@ useHead({
   font-weight: 800;
   color: var(--ink);
   line-height: 1.5;
+}
+.guest-photo {
+  margin: 14px auto 0;
+  max-width: 250px;
+  padding: 8px;
+  background: var(--soft);
+  border: 2px solid var(--p2);
+  border-radius: 20px;
+  box-shadow: 0 10px 26px rgba(59, 31, 191, 0.16);
+}
+.guest-photo img {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 13px;
 }
 
 .stats {
@@ -602,6 +559,55 @@ useHead({
   padding: 5px 14px;
   font-size: 14px;
   font-weight: 600;
+}
+
+.grads {
+  margin: 20px 0;
+  background: var(--soft);
+  border-radius: 22px;
+  padding: 18px 14px;
+}
+.grads-title {
+  margin: 0 0 14px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--p2);
+}
+.grads-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 14px;
+}
+.grad {
+  width: 84px;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.grad-photo,
+.grad-fallback {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--p2);
+  background: var(--card);
+  display: grid;
+  place-items: center;
+}
+.grad-fallback {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--p2);
+}
+.grad figcaption {
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .info {
@@ -743,174 +749,6 @@ useHead({
 }
 .foot a:hover {
   background: rgba(255, 255, 255, 0.24);
-}
-
-/* --- RSVP (reuses the app's invitation API; styled for this card) ---------- */
-.rsvp {
-  margin-top: 26px;
-  padding-top: 18px;
-  border-top: 1px solid var(--soft);
-}
-.rsvp-title {
-  margin: 0 0 14px;
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.rsvp-choices {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.rsvp-choice {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 56px;
-  padding: 10px 12px;
-  font-family: inherit;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--ink);
-  background: transparent;
-  border: 2px solid var(--soft);
-  border-radius: 18px;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
-}
-.rsvp-choice:hover {
-  border-color: var(--p2);
-}
-.rsvp-choice-mark {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid currentColor;
-  opacity: 0.45;
-}
-.rsvp-choice-mark svg {
-  width: 14px;
-  height: 14px;
-  opacity: 0;
-}
-.rsvp-choice.is-on .rsvp-choice-mark {
-  opacity: 1;
-}
-.rsvp-choice.is-on .rsvp-choice-mark svg {
-  opacity: 1;
-}
-.rsvp-choice--yes.is-on {
-  background: linear-gradient(135deg, var(--p), var(--p2));
-  border-color: transparent;
-  color: #fff;
-}
-.rsvp-choice--no.is-on {
-  background: var(--soft);
-  border-color: var(--mut);
-}
-.rsvp-btn {
-  font-family: inherit;
-  font-weight: 800;
-  font-size: 15px;
-  border-radius: 99px;
-  padding: 12px 22px;
-  cursor: pointer;
-  border: 2px solid var(--p2);
-  transition: transform 0.15s;
-}
-.rsvp-btn:hover {
-  transform: translateY(-2px);
-}
-.rsvp-btn--primary {
-  background: linear-gradient(135deg, var(--p), var(--p2));
-  border-color: transparent;
-  color: #fff;
-}
-.rsvp-btn--ghost {
-  background: transparent;
-  color: var(--p2);
-}
-.rsvp-btn--wide {
-  width: 100%;
-}
-.rsvp-btn:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-.rsvp-form {
-  margin-top: 16px;
-  display: grid;
-  gap: 12px;
-  text-align: right;
-}
-.rsvp-label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.rsvp-input {
-  width: 100%;
-  font-family: inherit;
-  font-size: 15px;
-  color: var(--ink);
-  background: var(--soft);
-  border: 1px solid var(--p2);
-  border-radius: 12px;
-  padding: 10px 12px;
-  outline: none;
-}
-.rsvp-input:focus-visible {
-  outline: 2px solid var(--p2);
-  outline-offset: 2px;
-}
-.rsvp-error {
-  color: #c0392b;
-  font-size: 14px;
-}
-.rsvp-done {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  background: var(--soft);
-  border-radius: 22px;
-  padding: 22px 16px;
-  text-align: center;
-}
-.rsvp-done .rsvp-btn {
-  margin-top: 8px;
-}
-.rsvp-badge {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  color: #fff;
-  background: linear-gradient(135deg, var(--p), var(--p2));
-}
-.rsvp-badge--quiet {
-  background: var(--mut);
-}
-.rsvp-badge svg {
-  width: 22px;
-  height: 22px;
-}
-.rsvp-strong {
-  margin: 0;
-  font-weight: 800;
-  color: var(--ink);
-}
-.rsvp-muted {
-  margin: 6px 0 0;
-  font-size: 14px;
-  color: var(--mut);
 }
 
 /* --- reveal on scroll ------------------------------------------------------- */
