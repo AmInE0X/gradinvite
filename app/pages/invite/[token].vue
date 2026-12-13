@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+
 interface InvitationData {
   guest: {
     first_name: string
@@ -92,37 +95,58 @@ const countdown = computed(() => {
   }
 })
 
-// --- scroll reveals (matches the source invitation; no-op on reduced motion) --
-// The card only renders after the gate opens, so observe the card element
-// whenever it appears (mounted with the gate already dismissed, or on open).
+// --- motion: gate-open entrance + scroll reveals (GSAP) ------------------------
+// The card only mounts after the gate opens, so the timeline is built when the
+// wrap element appears (flush: post — the DOM is patched by then). All tweens
+// live in one scoped context, reverted on unmount. Reduced motion skips GSAP
+// and shows everything via the .in class.
 const cardRoot = ref<HTMLElement | null>(null)
-let revealObserver: IntersectionObserver | undefined
+let ctx: gsap.Context | undefined
 
-function setupReveals(root: HTMLElement) {
-  revealObserver?.disconnect()
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduced) {
+function setupMotion(root: HTMLElement) {
+  ctx?.revert()
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     root.querySelectorAll<HTMLElement>('.rv').forEach((el) => el.classList.add('in'))
     return
   }
-  revealObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('in')
-          revealObserver?.unobserve(entry.target)
-        }
-      }
-    },
-    { threshold: 0.15 },
-  )
-  root.querySelectorAll<HTMLElement>('.rv').forEach((el) => revealObserver?.observe(el))
+  gsap.registerPlugin(ScrollTrigger)
+  ctx = gsap.context(() => {
+    const items = gsap.utils.toArray<HTMLElement>('.rv')
+    gsap.set(items, { autoAlpha: 0, y: 26 })
+
+    gsap
+      .timeline({
+        defaults: { ease: 'power3.out' },
+        onComplete: () => ScrollTrigger.refresh(),
+      })
+      .from('.card', { autoAlpha: 0, y: 48, scale: 0.98, duration: 0.9 })
+      .from('.top > *', { autoAlpha: 0, y: 18, stagger: 0.12, duration: 0.6 }, '-=0.45')
+      .from('.seal', { autoAlpha: 0, scale: 0.94, duration: 0.6 }, '-=0.35')
+
+    ScrollTrigger.batch(items, {
+      start: 'top 90%',
+      once: true,
+      onEnter: (batch) =>
+        gsap.to(batch, {
+          autoAlpha: 1,
+          y: 0,
+          duration: 0.7,
+          ease: 'power2.out',
+          stagger: 0.09,
+          overwrite: true,
+        }),
+    })
+  }, root)
 }
 
-watch(cardRoot, (root) => {
-  if (root) setupReveals(root)
-})
-onUnmounted(() => revealObserver?.disconnect())
+watch(
+  cardRoot,
+  (root) => {
+    if (root) setupMotion(root)
+  },
+  { flush: 'post' },
+)
+onUnmounted(() => ctx?.revert())
 
 // --- RSVP ---------------------------------------------------------------------
 const rsvpChoice = ref<'confirmed' | 'declined' | null>(null)
@@ -179,6 +203,23 @@ function reloadPage() {
   window.location.reload()
 }
 
+// --- back-to-top ---------------------------------------------------------------
+const showTop = ref(false)
+
+function onScroll() {
+  showTop.value = window.scrollY > 480
+}
+
+function toTop() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
+}
+
+onMounted(() => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onUnmounted(() => window.removeEventListener('scroll', onScroll))
+
 useHead({
   title: 'دعوة حفل اختتام TecHouse',
   htmlAttrs: { lang: 'ar', dir: 'rtl' },
@@ -214,7 +255,7 @@ useHead({
         @opened="opened = true"
       />
 
-      <div v-else class="wrap">
+      <div v-else ref="cardRoot" class="wrap">
         <div class="card">
           <div class="hero">
             <div class="top">
@@ -227,7 +268,7 @@ useHead({
             </div>
           </div>
 
-          <div ref="cardRoot" class="body">
+          <div class="body">
             <div class="guest rv">
               <div class="gl">دعوة خاصة إلى</div>
               <div class="gn">{{ guestName }}</div>
@@ -356,6 +397,16 @@ useHead({
           </div>
         </div>
       </div>
+
+      <button
+        type="button"
+        class="to-top"
+        :class="{ 'to-top--show': showTop }"
+        aria-label="العودة إلى الأعلى"
+        @click="toTop"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
     </template>
   </main>
 </template>
@@ -375,6 +426,7 @@ useHead({
   color: var(--ink);
   background: var(--bg);
   line-height: 1.8;
+  overflow-x: clip;
 }
 @media (prefers-color-scheme: dark) {
   .th-page {
@@ -424,6 +476,7 @@ useHead({
   padding: 26px 20px 0;
   color: #fff;
   text-align: center;
+  overflow: hidden;
 }
 .hero::before,
 .hero::after {
@@ -699,6 +752,42 @@ useHead({
   background: rgba(255, 255, 255, 0.24);
 }
 
+/* --- back-to-top ------------------------------------------------------------- */
+.to-top {
+  position: fixed;
+  bottom: 18px;
+  inset-inline-start: 18px;
+  z-index: 20;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(135deg, var(--p), var(--p2));
+  box-shadow: 0 10px 24px rgba(30, 15, 140, 0.45);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.to-top--show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.to-top svg {
+  width: 22px;
+  height: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .to-top {
+    transition: none;
+  }
+}
+
 /* --- RSVP (reuses the app's invitation API; styled for this card) ---------- */
 .rsvp {
   margin-top: 26px;
@@ -798,13 +887,10 @@ useHead({
   color: var(--mut);
 }
 
-/* --- reveal on scroll ------------------------------------------------------- */
+/* --- reveal on scroll (GSAP drives the animation; CSS only pre-hides) ------- */
 .rv {
   opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 0.7s,
-    transform 0.7s;
+  transform: translateY(26px);
 }
 .rv.in {
   opacity: 1;

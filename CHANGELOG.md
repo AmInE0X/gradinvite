@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-13 (7)
+- Motion pass with GSAP (per gsap-frameworks patterns): /invite/[token] now choreographs the reveal after the 3D gate opens (card rise -> logo badges -> seal) and drives scroll reveals with ScrollTrigger.batch replacing the IntersectionObserver (scoped gsap.context, ctx.revert() on unmount, reduced-motion users get the .in fallback, CSS transition removed so it cannot fight GSAP). /login gets a subtle card entrance. Landing adds staggered event-detail rows and a footer reveal. Admin pages deliberately left animation-free (RULES §5). Validated: 33/33 tests, typecheck 0 errors, production build clean.
+- Bottom-of-invite polish: signature 'أسرة TecHouse' enlarged (26px) with hairline rules; footer links restyled as translucent pills with hover state.
+
 ## 2026-12-13 (6)
 - Removed the guest avatar placeholder (dashed circle with initial) from the invite page at the owner's request — no photo exists; the guest block now shows only 'دعوة خاصة إلى' + name.
 - Fix: content below the 3D gate stayed invisible (opacity 0) after opening. The scroll-reveal IntersectionObserver was set up in onMounted, before the card existed — it only renders after the gate opens. The observer now attaches via a watch on the card ref whenever it appears; reduced-motion users still get everything visible immediately. Repro test updated to shim `watch`.

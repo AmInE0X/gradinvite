@@ -1,7 +1,22 @@
 <script setup lang="ts">
 import type { MessageKey } from '~/utils/i18n'
+import { gsap } from 'gsap'
 
 const { t } = useLocale()
+
+// Subtle entrance only — the login form itself stays plain and fast.
+const root = ref<HTMLElement | null>(null)
+let ctx: gsap.Context | undefined
+
+onMounted(() => {
+  if (!root.value) return
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  ctx = gsap.context(() => {
+    gsap.from('.auth-card', { autoAlpha: 0, y: 24, duration: 0.7, ease: 'power3.out' })
+  }, root.value)
+})
+
+onUnmounted(() => ctx?.revert())
 
 const email = ref('')
 const password = ref('')
@@ -51,8 +66,8 @@ async function signInWithGitHub() {
 </script>
 
 <template>
-  <main class="grid min-h-dvh place-items-center px-6">
-    <div class="w-full max-w-sm">
+  <main ref="root" class="grid min-h-dvh place-items-center px-6">
+    <div class="auth-card w-full max-w-sm">
       <h1 class="text-center text-2xl font-semibold tracking-wide">{{ t('auth.title') }}</h1>
 
       <button

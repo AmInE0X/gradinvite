@@ -45,8 +45,8 @@ In Progress — 33 tests + typecheck + build green; SSR verified over HTTP (invi
 - Test harness: tests/unit/page-open.repro.test.ts (Suspense + stubbed Nuxt auto-imports + real GSAP), tests/unit/i18n-parity.test.ts
 
 ## Last Validation
-- Command: npm test && npx nuxt typecheck && npx nuxt build; production server + curl (invite URL, /admin/settings, /, /images/*)
-- Result: 33/33 tests; 0 TS errors; build complete; invite SSR 200 with guest name; /admin/settings 404; landing 200; static images 200
+- Command: npx vitest run && npx nuxt typecheck && npx nuxt build
+- Result: 33/33 tests; 0 TS errors; production build clean (2026-12-13, after GSAP motion pass: invite entrance + ScrollTrigger reveals, login entrance, landing footer/event-row reveals)
 
 ## Next Actions
 1. OWNER — restart npm run dev, hard-refresh /invite/<token>: 3D cap should render; click open → card + RSVP. Console should be free of hydration warnings

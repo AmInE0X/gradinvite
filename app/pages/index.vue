@@ -62,6 +62,24 @@ onMounted(() => {
         scrollTrigger: { trigger: section, start: 'top 80%', once: true },
       })
     })
+
+    gsap.utils.toArray<HTMLElement>('.event-row').forEach((row, i) => {
+      gsap.from(row, {
+        autoAlpha: 0,
+        y: 16,
+        duration: 0.5,
+        delay: i * 0.06,
+        ease: 'power2.out',
+        scrollTrigger: { trigger: row, start: 'top 88%', once: true },
+      })
+    })
+
+    gsap.from('.site-footer', {
+      autoAlpha: 0,
+      duration: 0.8,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: '.site-footer', start: 'top 95%', once: true },
+    })
   }, root.value)
 })
 
@@ -110,19 +128,19 @@ onUnmounted(() => ctx?.revert())
       <p v-if="eventName" class="mt-6 text-center text-xl text-lavender">{{ eventName }}</p>
 
       <dl class="mt-8 space-y-4 text-center text-sm">
-        <div v-if="formattedDate">
+        <div v-if="formattedDate" class="event-row">
           <dt class="text-xs tracking-widest text-mist">{{ t('invite.date') }}</dt>
           <dd class="mt-1 text-white">{{ formattedDate }}</dd>
         </div>
-        <div v-if="formattedTime">
+        <div v-if="formattedTime" class="event-row">
           <dt class="text-xs tracking-widest text-mist">{{ t('invite.time') }}</dt>
           <dd class="mt-1 text-white" dir="ltr">{{ formattedTime }}</dd>
         </div>
-        <div v-if="venue">
+        <div v-if="venue" class="event-row">
           <dt class="text-xs tracking-widest text-mist">{{ t('invite.venue') }}</dt>
           <dd class="mt-1 text-white">{{ venue }}</dd>
         </div>
-        <div v-if="data.event.venue_address">
+        <div v-if="data.event.venue_address" class="event-row">
           <dt class="text-xs tracking-widest text-mist">{{ t('invite.address') }}</dt>
           <dd class="mt-1 text-white" dir="ltr">{{ data.event.venue_address }}</dd>
         </div>
@@ -134,7 +152,7 @@ onUnmounted(() => ctx?.revert())
     </section>
 
     <!-- E. Footer -->
-    <footer class="border-t border-white/10 py-10 text-center text-sm text-mist">
+    <footer class="site-footer border-t border-white/10 py-10 text-center text-sm text-mist">
       <p class="font-heading tracking-[0.3em] text-white">GRADINVITE</p>
       <p class="mt-2">{{ t('footer.rights', { year: String(new Date().getFullYear()) }) }}</p>
     </footer>
