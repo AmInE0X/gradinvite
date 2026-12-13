@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-13 (6)
+- Removed the guest avatar placeholder (dashed circle with initial) from the invite page at the owner's request — no photo exists; the guest block now shows only 'دعوة خاصة إلى' + name.
+- Fix: content below the 3D gate stayed invisible (opacity 0) after opening. The scroll-reveal IntersectionObserver was set up in onMounted, before the card existed — it only renders after the gate opens. The observer now attaches via a watch on the card ref whenever it appears; reduced-motion users still get everything visible immediately. Repro test updated to shim `watch`.
+
+## 2026-12-13 (5)
+- Invite page rebuilt to mirror examples/دعوة حفل اختتام TecHouse.html: hardcoded Arabic content end to end (hero with TecHouse/DZ logos + invitation seal, guest block with dashed-circle initial placeholder, title, intro paragraph, stats +6/4/50, specialization chips, three outlined info tiles, countdown to 2026-12-26T14:00:00+01:00 with the 'حان موعد الحفل، نتشرف بحضوركم' zero state, Google Calendar + Maps pill buttons, closing paragraphs + 'أسرة TecHouse' signature, contact footer). The file's light/dark token system (#EEEAFE/#0d0a24 etc.) lives in page-scoped CSS; images extracted from the HTML's base64 into public/images/. Only the guest name comes from the token (fallback 'ضيفنا الكريم'); invalid/expired-token behavior unchanged; the 3D envelope gate stays as the intro and the RSVP section sits below the closing text (owner decisions). The example's edit mode (contenteditable/localStorage) was NOT ported.
+- admin/settings deleted along with its data surface: removed /admin/settings + /admin/preview pages, GET/PUT /api/admin/settings, the admin nav links, the settingsSchema validator + its tests, and the now-unused InviteContent component; i18n keys settings.*/preview.*/nav.settings/nav.preview removed (ar+fr, parity kept). The event_settings table itself is KEPT — /api/event (landing) and the invitation/RSVP APIs still read it, so no migration and no data dropped. Validation: 33/33 tests, typecheck clean, build clean, SSR smoke: invite 200 (guest name present), /admin/settings 404, landing 200, /images/techoouse-logo.jpg 200.
+
 ## 2026-12-13 (4)
 - 3D gate object replaced (owner request): the graduation cap is now a 3D TecHouse envelope — back/front panels, a top flap (ShapeGeometry, pivoted at its top edge) that folds back on open, a wax seal carrying the TecHouse mark (house + "TH") drawn on a CanvasTexture (the owner's logo image was unreadable in session, so no external asset), and a letter plane that slides out mid-animation before the GSAP rise/spin/fade hands off to the card. Same fallbacks, teardown, lazy chunking and page contract as before. Tests/typecheck/build clean.
 
