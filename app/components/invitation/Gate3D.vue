@@ -243,14 +243,14 @@ onUnmounted(() => teardown?.())
   <div v-else class="grid min-h-dvh place-items-center px-6">
     <div class="text-center">
       <template v-if="firstName">
-        <p class="text-sm tracking-widest text-mist">{{ t('invite.dear') }}</p>
+        <p class="text-sm text-mist">{{ t('invite.dear') }}</p>
         <h1 class="mt-3 font-heading text-3xl text-white sm:text-4xl">{{ firstName }} {{ lastName }}</h1>
       </template>
 
       <div ref="stage" class="mx-auto mt-2 h-64 w-72 sm:h-80 sm:w-96" aria-hidden="true" />
 
       <button
-        class="rounded-full bg-lavender px-8 py-3 font-medium text-white shadow-lg transition-all hover:scale-[1.03] hover:shadow-xl active:scale-95 disabled:cursor-wait disabled:opacity-60"
+        class="rounded-full bg-sun px-8 py-3 font-bold text-royal-900 shadow-lg transition-all hover:scale-[1.03] hover:shadow-xl active:scale-95 disabled:cursor-wait disabled:opacity-60"
         :disabled="mode !== '3d' || opening"
         @click="open"
       >

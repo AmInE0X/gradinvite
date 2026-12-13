@@ -4,7 +4,6 @@ import {
   invitationTokenSchema,
   loginSchema,
   rsvpSchema,
-  settingsSchema,
 } from '../../server/utils/validators'
 
 describe('loginSchema', () => {
@@ -76,23 +75,5 @@ describe('invitationTokenSchema', () => {
     expect(invitationTokenSchema.safeParse('AB'.repeat(32)).success).toBe(false)
     expect(invitationTokenSchema.safeParse(`${'g'.repeat(63)}a`).success).toBe(false)
     expect(invitationTokenSchema.safeParse(`${'ab'.repeat(32)}; DROP TABLE guests`).success).toBe(false)
-  })
-})
-
-describe('settingsSchema', () => {
-  it('applies defaults and accepts a valid ISO date', () => {
-    const parsed = settingsSchema.parse({
-      event_name: 'Graduation',
-      event_date: '2026-07-05T16:00:00.000Z',
-    })
-    expect(parsed.event_date).toBe('2026-07-05T16:00:00.000Z')
-    expect(parsed.allow_rsvp_update).toBe(true)
-    expect(parsed.default_max_attendees).toBe(2)
-    expect(parsed.description_ar).toBeNull()
-  })
-
-  it('accepts a missing date as null and rejects an invalid one', () => {
-    expect(settingsSchema.parse({ event_name: 'X' }).event_date).toBeNull()
-    expect(settingsSchema.safeParse({ event_name: 'X', event_date: 'not-a-date' }).success).toBe(false)
   })
 })

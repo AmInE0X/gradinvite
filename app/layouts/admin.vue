@@ -1,12 +1,12 @@
 <script setup lang="ts">
-const { locale, setLocale, t } = useLocale()
+import { LayoutDashboard, Users, FileSpreadsheet, LogOut } from 'lucide-vue-next'
+
+const { t } = useLocale()
 
 const links = [
-  { to: '/admin', key: 'nav.dashboard' as const },
-  { to: '/admin/guests', key: 'nav.guests' as const },
-  { to: '/admin/import', key: 'nav.import' as const },
-  { to: '/admin/preview', key: 'nav.preview' as const },
-  { to: '/admin/settings', key: 'nav.settings' as const },
+  { to: '/admin', key: 'nav.dashboard' as const, icon: LayoutDashboard },
+  { to: '/admin/guests', key: 'nav.guests' as const, icon: Users },
+  { to: '/admin/import', key: 'nav.import' as const, icon: FileSpreadsheet },
 ]
 
 async function logout() {
@@ -16,52 +16,43 @@ async function logout() {
 </script>
 
 <template>
-  <div class="flex min-h-dvh">
-    <aside class="flex w-56 shrink-0 flex-col border-e border-white/10 bg-royal-900/80 p-4">
-      <p class="font-heading text-lg tracking-[0.25em]">GRADINVITE</p>
+  <div class="admin-surface flex min-h-dvh flex-col bg-paper text-ink md:flex-row">
+    <aside class="flex flex-wrap items-center gap-x-3 gap-y-3 bg-royal-900 p-4 text-white md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:flex-col md:items-stretch md:flex-nowrap md:gap-0 md:p-5">
+      <p class="order-1 flex flex-1 items-center gap-2.5 text-lg font-bold md:mb-8 md:flex-none">
+        <SharedHouseMark class="size-8" />
+        GradInvite
+      </p>
 
-      <nav class="mt-8 flex flex-1 flex-col gap-1" :aria-label="t('nav.aria')">
+      <nav class="order-3 flex w-full gap-1 md:order-2 md:w-auto md:flex-1 md:flex-col" :aria-label="t('nav.aria')">
         <NuxtLink
           v-for="link in links"
           :key="link.to"
           :to="link.to"
-          class="rounded-lg px-3 py-2 text-sm text-mist transition-colors hover:bg-white/10 hover:text-white"
-          active-class="bg-lavender/20 text-white"
+          class="flex flex-1 items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-mist transition-colors hover:bg-white/10 hover:text-white md:flex-none md:justify-start"
+          exact-active-class="!bg-white !text-royal-900"
         >
+          <component :is="link.icon" class="size-[18px] shrink-0" aria-hidden="true" />
           {{ t(link.key) }}
         </NuxtLink>
       </nav>
 
-      <div class="flex flex-col gap-2 border-t border-white/10 pt-4 text-sm">
-        <div class="flex gap-1" :aria-label="t('lang.aria')">
-          <button
-            class="flex-1 rounded-md px-2 py-1 transition-colors"
-            :class="locale === 'ar' ? 'bg-lavender text-white' : 'text-mist hover:text-white'"
-            :aria-pressed="locale === 'ar'"
-            @click="setLocale('ar')"
-          >
-            العربية
-          </button>
-          <button
-            class="flex-1 rounded-md px-2 py-1 transition-colors"
-            :class="locale === 'fr' ? 'bg-lavender text-white' : 'text-mist hover:text-white'"
-            :aria-pressed="locale === 'fr'"
-            @click="setLocale('fr')"
-          >
-            Français
-          </button>
-        </div>
+      <div class="order-2 flex items-center gap-2 md:order-3 md:flex-col md:items-stretch md:gap-3 md:border-t md:border-white/10 md:pt-5">
+        <SharedLangSwitch class="md:self-start" />
         <button
-          class="rounded-md border border-white/15 px-3 py-1.5 text-mist transition-colors hover:bg-white/10 hover:text-white"
+          type="button"
+          class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-mist transition-colors hover:bg-white/10 hover:text-white"
           @click="logout"
         >
-          {{ t('auth.logout') }}
+          <LogOut class="size-[18px]" aria-hidden="true" />
+          <span class="max-md:sr-only">{{ t('auth.logout') }}</span>
         </button>
       </div>
     </aside>
 
-    <main class="flex-1 overflow-x-auto p-6">
-      <slot />
+    <main class="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-10">
+      <div class="mx-auto max-w-6xl">
+        <slot />
+      </div>
     </main>
   </div>
 </template>

@@ -4,7 +4,7 @@
 // event-settings-missing (event: null) shape served by the API.
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { createApp, computed, ref, onMounted, onUnmounted, nextTick, defineComponent, h, Suspense } from 'vue'
+import { createApp, computed, ref, onMounted, onUnmounted, nextTick, watch, defineComponent, h, Suspense } from 'vue'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -14,6 +14,7 @@ g.ref = ref
 g.onMounted = onMounted
 g.onUnmounted = onUnmounted
 g.nextTick = nextTick
+g.watch = watch
 g.useLocale = () => ({
   locale: ref('ar'),
   isRtl: computed(() => true),
@@ -63,7 +64,6 @@ const fullEvent = {
 import InvitePage from '../../app/pages/invite/[token].vue'
 import EnvelopeIntro from '../../app/components/invitation/EnvelopeIntro.vue'
 import Gate3D from '../../app/components/invitation/Gate3D.vue'
-import InviteContent from '../../app/components/invitation/InviteContent.vue'
 import Countdown from '../../app/components/invitation/Countdown.vue'
 
 async function mountAndOpen(data: unknown): Promise<HTMLDivElement> {
@@ -82,7 +82,6 @@ async function mountAndOpen(data: unknown): Promise<HTMLDivElement> {
   // happy-dom's getContext() returns null, so Gate3D falls back to the
   // envelope — the open-click flow below exercises the fallback path.
   app.component('InvitationGate3D', Gate3D)
-  app.component('InvitationInviteContent', InviteContent)
   app.component('InvitationCountdown', Countdown)
   app.component('NuxtLink', defineComponent({ props: ['to'], template: '<a><slot /></a>' }))
   app.config.errorHandler = (err) => {
@@ -107,14 +106,13 @@ describe('regression: full invite open flow', () => {
     const host = await mountAndOpen(makeData({ event: fullEvent, responded: false }))
     const article = host.querySelector('article')
     expect(article).toBeTruthy()
-    expect(article!.textContent).toContain('Ahmed')
+    // Static TecHouse info tiles + RSVP section must render (labels are
+    // hardcoded Arabic; the guest name comes from the token lookup stub).
+    expect(host.textContent).toContain('Ahmed')
+    expect(host.textContent).toContain('التاريخ')
+    expect(host.textContent).toContain('الساعة')
+    expect(host.textContent).toContain('المركب الرياضي')
     expect(article!.textContent).toContain('invite.rsvpTitle')
-    // Ticket-style event details: date / time / venue rows must render
-    // (InviteContent resolves labels through the real translations table).
-    expect(article!.textContent).toContain('التاريخ')
-    expect(article!.textContent).toContain('الساعة')
-    expect(article!.textContent).toContain('المكان')
-    expect(article!.textContent).toContain('القاعة')
     // The reveal watchdog must have cleared any GSAP hidden state.
     for (const el of article!.querySelectorAll<HTMLElement>('.reveal')) {
       expect(el.style.visibility).not.toBe('hidden')
@@ -127,7 +125,7 @@ describe('regression: full invite open flow', () => {
     const host = await mountAndOpen(makeData({ event: null, responded: true }))
     const article = host.querySelector('article')
     expect(article).toBeTruthy()
-    expect(article!.textContent).toContain('Ahmed')
+    expect(host.textContent).toContain('Ahmed')
     expect(article!.textContent).toContain('invite.thanksConfirmed')
     appCleanup(host)
   }, 20_000)

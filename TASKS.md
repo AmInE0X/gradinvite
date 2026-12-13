@@ -8,9 +8,9 @@
 - [x] Supabase connection
 
 ## Invitation Experience
-- [x] Personalized invitation
+- [x] Personalized invitation (static TecHouse layout per approved HTML; only guest name from token)
 - [x] Envelope animation
-- [x] 3D graduation cap gate (Three.js, lazy-loaded, envelope fallback) — browser verification pending
+- [x] 3D TecHouse envelope gate (Three.js, lazy-loaded, reduced-motion/WebGL fallback) — browser verification pending
 - [x] Guest name reveal
 - [ ] Responsive design (built mobile-first, needs device testing)
 
@@ -24,7 +24,7 @@
 - [x] Excel import
 - [x] Invitation links
 - [x] Analytics
-- [x] Invitation preview
+- [x] Settings/preview removed 2026-12-13 (pages + APIs deleted; event_settings table kept for landing/RSVP APIs)
 
 ## Security
 - [x] Server-side authorization (implemented + unit-tested; runtime verification pending migrations)
@@ -33,6 +33,6 @@
 - [x] Input validation (zod schemas implemented + unit-tested)
 
 ## Finalization
-- [x] Testing (32 Vitest unit tests pass for server utils; end-to-end browser testing still pending)
+- [x] Testing (33 Vitest unit tests pass for server utils; end-to-end browser testing still pending)
 - [ ] Performance optimization (bundle unmeasured, needs browser audit)
 - [ ] Deployment

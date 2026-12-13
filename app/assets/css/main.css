@@ -10,6 +10,15 @@
   --color-pure: #ffffff;        /* highlight / foreground */
   --color-mist: #d8cce8;        /* muted text */
 
+  /* Light working surface (admin) */
+  --color-paper: #f6f3fb;
+  --color-paper-line: #e4ddf0;
+  --color-ink: #24123f;
+  --color-ink-soft: #6a5c86;
+
+  /* The one warm accent: same yellow as the invitation's calendar button */
+  --color-sun: #ffc83d;
+
   --font-ar: "Cairo Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-display: "Playfair Display Variable", Georgia, serif;
   --font-body: "Inter Variable", system-ui, sans-serif;
@@ -34,6 +43,29 @@ body {
 }
 
 :focus-visible { outline: 2px solid var(--color-pure); outline-offset: 3px; }
+
+/* ---- Admin: light working surface -------------------------------------- */
+.admin-surface { color-scheme: light; }
+.admin-surface :focus-visible { outline-color: var(--color-royal-500); }
+.admin-surface aside :focus-visible { outline-color: var(--color-pure); }
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-royal-500 text-white hover:bg-royal-600; }
+  .btn-quiet { @apply border border-paper-line bg-white text-ink hover:border-lavender/50 hover:bg-paper; }
+  .btn-icon {
+    @apply inline-grid size-8 place-items-center rounded-md text-ink-soft transition-colors hover:bg-paper hover:text-royal-500 disabled:opacity-50;
+  }
+  .btn-icon-danger { @apply hover:bg-rose-50 hover:text-rose-700; }
+
+  .field {
+    @apply w-full rounded-lg border border-paper-line bg-white px-3 py-2 text-sm text-ink transition-colors placeholder:text-ink-soft/70 focus-visible:border-royal-500 focus-visible:outline-royal-500;
+  }
+  .field-label { @apply mb-1.5 block text-sm font-medium text-ink; }
+  .panel { @apply rounded-2xl border border-paper-line bg-white; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

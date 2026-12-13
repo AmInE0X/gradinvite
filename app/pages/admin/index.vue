@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RefreshCw } from 'lucide-vue-next'
 import type { AdminStats } from '~/types/stats'
 
 definePageMeta({ layout: 'admin' })
@@ -37,18 +38,16 @@ function dayLabel(date: string) {
   return dayFormatter.value.format(new Date(`${date}T00:00:00Z`))
 }
 
-// --- RSVP distribution donut (conic-gradient, no chart lib) -----------------
-const donutStyle = computed(() => {
-  if (!stats.value) return {}
-  const { guests, confirmed, declined } = stats.value.totals
-  if (guests === 0) return {}
-  const confirmedPct = (confirmed / guests) * 100
-  const declinedPct = (declined / guests) * 100
-  const pendingPct = Math.max(0, 100 - confirmedPct - declinedPct)
-  const pendingStart = confirmedPct + declinedPct
-  return {
-    background: `conic-gradient(var(--color-lavender) 0% ${confirmedPct}%, rgba(255,255,255,0.35) ${confirmedPct}% ${pendingStart}%, rgba(216,204,232,0.15) ${pendingStart}% 100%)`,
-  }
+// --- RSVP distribution: one stacked bar (widths are shares of all guests) ------
+const rsvpSegments = computed(() => {
+  if (!stats.value || stats.value.totals.guests === 0) return []
+  const { guests, confirmed, declined, pending } = stats.value.totals
+  const share = (n: number) => `${(n / guests) * 100}%`
+  return [
+    { key: 'confirmed', label: t('guests.rsvp.confirmed'), count: confirmed, width: share(confirmed), swatch: 'bg-royal-500' },
+    { key: 'declined', label: t('guests.rsvp.declined'), count: declined, width: share(declined), swatch: 'bg-[#d9456b]' },
+    { key: 'pending', label: t('guests.rsvp.pending'), count: pending, width: share(pending), swatch: 'bg-[#d9cdee]' },
+  ]
 })
 
 // --- activity bars -----------------------------------------------------------
@@ -79,132 +78,108 @@ const statCards = computed(() => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-5xl">
-    <div class="flex items-center justify-between gap-4">
+  <div>
+    <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 class="font-heading text-3xl">{{ t('dashboard.title') }}</h1>
-        <p class="mt-1 text-sm text-mist">{{ t('dashboard.subtitle') }}</p>
+        <h1 class="text-2xl font-bold">{{ t('dashboard.title') }}</h1>
+        <p class="mt-1 text-sm text-ink-soft">{{ t('dashboard.subtitle') }}</p>
       </div>
-      <button
-        class="rounded-lg border border-white/20 px-4 py-2 text-sm text-white transition-colors hover:bg-white/10 disabled:opacity-50"
-        :disabled="loading"
-        @click="load"
-      >
+      <button class="btn btn-quiet" :disabled="loading" @click="load">
+        <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />
         {{ t('dashboard.refresh') }}
       </button>
     </div>
 
     <!-- loading skeleton -->
-    <div v-if="loading && !stats" class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-      <div v-for="i in 6" :key="i" class="h-28 animate-pulse rounded-xl border border-white/10 bg-white/5" />
-      <div class="h-64 animate-pulse rounded-xl border border-white/10 bg-white/5 sm:col-span-2 lg:col-span-2" />
-      <div class="h-64 animate-pulse rounded-xl border border-white/10 bg-white/5" />
+    <div v-if="loading && !stats" class="mt-8 space-y-4" aria-hidden="true">
+      <div class="h-40 animate-pulse rounded-2xl bg-paper-line/70" />
+      <div class="h-24 animate-pulse rounded-2xl bg-paper-line/70" />
+      <div class="h-72 animate-pulse rounded-2xl bg-paper-line/70" />
     </div>
 
     <!-- error state -->
-    <div v-else-if="loadError && !stats" class="mt-8 rounded-xl border border-white/15 bg-white/5 p-8 text-center">
-      <p class="text-mist">{{ t('dashboard.error') }}</p>
+    <div v-else-if="loadError && !stats" class="panel mt-8 p-10 text-center" role="alert">
+      <p class="font-semibold">{{ t('dashboard.error') }}</p>
+      <button class="btn btn-primary mt-5" @click="load">{{ t('dashboard.refresh') }}</button>
     </div>
 
     <!-- empty state -->
-    <div v-else-if="stats && stats.totals.guests === 0" class="mt-8 rounded-xl border border-white/15 bg-white/5 p-10 text-center">
-      <p class="font-heading text-xl">{{ t('dashboard.empty') }}</p>
-      <NuxtLink to="/admin/import" class="mt-4 inline-block rounded-lg bg-lavender px-4 py-2 text-sm text-white">
-        {{ t('nav.import') }}
-      </NuxtLink>
+    <div v-else-if="stats && stats.totals.guests === 0" class="panel mt-8 p-12 text-center">
+      <SharedHouseMark class="mx-auto size-12 text-royal-500/25" />
+      <p class="mt-4 text-lg font-semibold">{{ t('dashboard.empty') }}</p>
+      <NuxtLink to="/admin/import" class="btn btn-primary mt-6">{{ t('nav.import') }}</NuxtLink>
     </div>
 
     <template v-else-if="stats">
-      <!-- stat cards -->
-      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div
-          v-for="card in statCards"
-          :key="card.label"
-          class="rounded-xl border border-white/10 bg-white/5 p-5"
-        >
-          <p class="text-sm text-mist">{{ card.label }}</p>
-          <p class="mt-2 font-heading text-4xl">{{ card.value }}</p>
-        </div>
-        <div class="rounded-xl border border-white/10 bg-white/5 p-5">
-          <p class="text-sm text-mist">{{ t('dashboard.responseRate') }}</p>
-          <p class="mt-2 font-heading text-4xl">
+      <!-- how many guests have answered -->
+      <section class="panel mt-8 grid gap-8 p-6 sm:p-8 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-14" :aria-label="t('dashboard.rsvpChart')">
+        <div>
+          <p class="text-sm font-medium text-ink-soft">{{ t('dashboard.responseRate') }}</p>
+          <p class="mt-1 font-heading text-6xl font-bold leading-none text-royal-500 sm:text-7xl">
             {{ stats.responseRate === null ? '—' : `${stats.responseRate}%` }}
           </p>
         </div>
-      </div>
 
-      <div class="mt-6 grid gap-6 lg:grid-cols-5">
-        <!-- RSVP distribution donut -->
-        <section class="rounded-xl border border-white/10 bg-white/5 p-6 lg:col-span-2" :aria-label="t('dashboard.rsvpChart')">
-          <h2 class="text-sm font-semibold text-mist">{{ t('dashboard.rsvpChart') }}</h2>
-          <div class="mt-6 flex items-center justify-center">
+        <div>
+          <div
+            class="flex h-4 overflow-hidden rounded-full bg-paper-line"
+            role="img"
+            :aria-label="`${t('guests.rsvp.confirmed')} ${stats.totals.confirmed} · ${t('guests.rsvp.declined')} ${stats.totals.declined} · ${t('guests.rsvp.pending')} ${stats.totals.pending}`"
+          >
             <div
-              class="grid size-44 place-items-center rounded-full"
-              :style="donutStyle"
-              role="img"
-              :aria-label="`${t('guests.rsvp.confirmed')} ${stats.totals.confirmed} · ${t('guests.rsvp.declined')} ${stats.totals.declined} · ${t('guests.rsvp.pending')} ${stats.totals.pending}`"
-            >
-              <div class="grid size-28 place-items-center rounded-full bg-royal-900 text-center">
-                <div>
-                  <p class="font-heading text-2xl">{{ stats.totals.guests }}</p>
-                  <p class="text-xs text-mist">{{ t('dashboard.total') }}</p>
-                </div>
-              </div>
-            </div>
+              v-for="segment in rsvpSegments"
+              :key="segment.key"
+              class="h-full first:rounded-s-full last:rounded-e-full"
+              :class="segment.swatch"
+              :style="{ width: segment.width }"
+            />
           </div>
-          <ul class="mt-6 space-y-1.5 text-sm text-mist">
-            <li class="flex items-center gap-2">
-              <span class="size-2.5 rounded-full bg-lavender" aria-hidden="true" />
-              {{ t('guests.rsvp.confirmed') }} — {{ stats.totals.confirmed }}
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="size-2.5 rounded-full bg-white/35" aria-hidden="true" />
-              {{ t('guests.rsvp.declined') }} — {{ stats.totals.declined }}
-            </li>
-            <li class="flex items-center gap-2">
-              <span class="size-2.5 rounded-full bg-mist/15" aria-hidden="true" />
-              {{ t('guests.rsvp.pending') }} — {{ stats.totals.pending }}
+          <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <li v-for="segment in rsvpSegments" :key="segment.key" class="flex items-center gap-2">
+              <span class="size-2.5 rounded-full" :class="segment.swatch" aria-hidden="true" />
+              <span class="text-ink-soft">{{ segment.label }}</span>
+              <span class="font-semibold tabular-nums">{{ segment.count }}</span>
             </li>
           </ul>
-        </section>
+        </div>
+      </section>
 
-        <!-- invitation activity (last 14 days) -->
-        <section class="rounded-xl border border-white/10 bg-white/5 p-6 lg:col-span-3" :aria-label="t('dashboard.activityChart')">
-          <h2 class="text-sm font-semibold text-mist">{{ t('dashboard.activityChart') }}</h2>
-          <div class="mt-6 flex h-48 items-end gap-1.5">
-            <div
-              v-for="day in stats.activity"
-              :key="day.date"
-              class="group flex h-full flex-1 flex-col justify-end"
-              :title="`${dayLabel(day.date)} — ${t('dashboard.legend.viewed')} ${day.viewed} · ${t('dashboard.legend.confirmed')} ${day.confirmed} · ${t('dashboard.legend.declined')} ${day.declined}`"
-            >
-              <div class="flex h-full w-full flex-col-reverse overflow-hidden rounded-t-sm">
-                <div class="w-full bg-lavender/80" :style="{ height: barHeight(day.confirmed) }" />
-                <div class="w-full bg-white/35" :style="{ height: barHeight(day.declined) }" />
-                <div class="w-full bg-mist/25" :style="{ height: barHeight(day.viewed) }" />
-              </div>
+      <!-- the numbers, read as one strip -->
+      <dl class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-paper-line bg-paper-line sm:grid-cols-3 lg:grid-cols-6">
+        <div v-for="card in statCards" :key="card.label" class="bg-white px-5 py-4">
+          <dt class="text-sm text-ink-soft">{{ card.label }}</dt>
+          <dd class="mt-1 font-heading text-3xl font-bold tabular-nums">{{ card.value }}</dd>
+        </div>
+      </dl>
+
+      <!-- invitation activity (last 14 days) -->
+      <section class="panel mt-4 p-6 sm:p-8" :aria-label="t('dashboard.activityChart')">
+        <h2 class="font-semibold">{{ t('dashboard.activityChart') }}</h2>
+        <div class="relative mt-6 flex h-52 items-end gap-1.5 border-b border-paper-line" style="background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--color-paper-line) calc(25% - 1px), var(--color-paper-line) 25%)">
+          <span class="absolute -top-2.5 end-0 bg-white ps-2 text-xs tabular-nums text-ink-soft">{{ maxActivity }}</span>
+          <div
+            v-for="day in stats.activity"
+            :key="day.date"
+            class="relative flex h-full flex-1 flex-col justify-end"
+            :title="`${dayLabel(day.date)} — ${t('dashboard.legend.viewed')} ${day.viewed} · ${t('dashboard.legend.confirmed')} ${day.confirmed} · ${t('dashboard.legend.declined')} ${day.declined}`"
+          >
+            <div class="flex h-full w-full flex-col-reverse overflow-hidden rounded-t-md">
+              <div class="w-full bg-royal-500" :style="{ height: barHeight(day.confirmed) }" />
+              <div class="w-full bg-[#d9456b]" :style="{ height: barHeight(day.declined) }" />
+              <div class="w-full bg-[#d9cdee]" :style="{ height: barHeight(day.viewed) }" />
             </div>
           </div>
-          <div class="mt-2 flex justify-between text-xs text-mist/70">
-            <span>{{ dayLabel(stats.activity[0]?.date ?? '') }}</span>
-            <span>{{ dayLabel(stats.activity[stats.activity.length - 1]?.date ?? '') }}</span>
-          </div>
-          <ul class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mist">
-            <li class="flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-lavender/80" aria-hidden="true" />
-              {{ t('dashboard.legend.confirmed') }}
-            </li>
-            <li class="flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-white/35" aria-hidden="true" />
-              {{ t('dashboard.legend.declined') }}
-            </li>
-            <li class="flex items-center gap-1.5">
-              <span class="size-2 rounded-full bg-mist/25" aria-hidden="true" />
-              {{ t('dashboard.legend.viewed') }}
-            </li>
-          </ul>
-        </section>
-      </div>
+        </div>
+        <div class="mt-2 flex justify-between text-xs text-ink-soft">
+          <span>{{ dayLabel(stats.activity[0]?.date ?? '') }}</span>
+          <span>{{ dayLabel(stats.activity[stats.activity.length - 1]?.date ?? '') }}</span>
+        </div>
+        <ul class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-soft">
+          <li class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-royal-500" aria-hidden="true" />{{ t('dashboard.legend.confirmed') }}</li>
+          <li class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-[#d9456b]" aria-hidden="true" />{{ t('dashboard.legend.declined') }}</li>
+          <li class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-[#d9cdee]" aria-hidden="true" />{{ t('dashboard.legend.viewed') }}</li>
+        </ul>
+      </section>
     </template>
   </div>
 </template>

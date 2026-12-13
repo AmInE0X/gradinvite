@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Check, Circle, Clock, Eye, Link as LinkIcon, MessageCircle, Pencil, RefreshCw, RotateCcw, Search, Send, Trash2, X } from 'lucide-vue-next'
 import type { Guest, GuestListResponse } from '~/types/guest'
 
 definePageMeta({ layout: 'admin' })
@@ -19,6 +20,16 @@ const loadError = ref(false)
 const toast = ref('')
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+watch(toast, (message) => {
+  clearTimeout(toastTimer)
+  if (message) toastTimer = setTimeout(() => (toast.value = ''), 4000)
+})
+onUnmounted(() => {
+  clearTimeout(searchTimer)
+  clearTimeout(toastTimer)
+})
 
 async function load() {
   loading.value = true
@@ -154,6 +165,18 @@ const STATUS_KEYS = {
   },
 } as const
 
+const RSVP_PILL = {
+  confirmed: { icon: Check, class: 'bg-royal-500/10 text-royal-600' },
+  declined: { icon: X, class: 'bg-rose-50 text-rose-700' },
+  pending: { icon: Clock, class: 'bg-paper text-ink-soft' },
+} as const
+
+const INV_STATE = {
+  pending: { icon: Circle, class: 'text-ink-soft' },
+  sent: { icon: Send, class: 'text-royal-500' },
+  viewed: { icon: Eye, class: 'text-royal-600 font-medium' },
+} as const
+
 function statusLabel(kind: 'rsvp' | 'inv', value: Guest['rsvp_status'] | Guest['invitation_status']): string {
   const key = (STATUS_KEYS[kind] as Record<string, Parameters<typeof t>[0]>)[value] as Parameters<typeof t>[0]
   return t(key)
@@ -163,107 +186,102 @@ function statusLabel(kind: 'rsvp' | 'inv', value: Guest['rsvp_status'] | Guest['
 <template>
   <section>
     <div class="flex flex-wrap items-center gap-3">
-      <h1 class="text-2xl font-semibold">{{ t('guests.title') }}</h1>
-      <button
-        class="ms-auto rounded-lg bg-lavender px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90"
-        @click="openCreate"
-      >
-        + {{ t('guests.add') }}
-      </button>
+      <h1 class="text-2xl font-bold">{{ t('guests.title') }}</h1>
+      <span v-if="!loadError" class="rounded-full bg-royal-500/10 px-2.5 py-0.5 text-sm font-semibold tabular-nums text-royal-600">{{ total }}</span>
+      <button class="btn btn-primary ms-auto" @click="openCreate">+ {{ t('guests.add') }}</button>
     </div>
 
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <input
-        v-model="search"
-        type="search"
-        :placeholder="t('guests.search')"
-        class="w-64 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-sm outline-none focus:border-lavender"
-      />
-      <select
-        v-model="rsvpFilter"
-        :aria-label="t('guests.filter.rsvp')"
-        class="rounded-lg border border-white/15 bg-royal-700 px-3 py-2 text-sm outline-none focus:border-lavender"
-      >
-        <option value="">{{ t('guests.filter.rsvp') }} — {{ t('guests.filter.all') }}</option>
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <div class="relative w-full sm:w-72">
+        <Search class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+        <input v-model="search" type="search" :placeholder="t('guests.search')" :aria-label="t('guests.search')" class="field ps-9" />
+      </div>
+      <select v-model="rsvpFilter" :aria-label="t('guests.filter.rsvp')" class="field w-auto">
+        <option value="">{{ t('guests.filter.rsvp') }}: {{ t('guests.filter.all') }}</option>
         <option value="pending">{{ t('guests.rsvp.pending') }}</option>
         <option value="confirmed">{{ t('guests.rsvp.confirmed') }}</option>
         <option value="declined">{{ t('guests.rsvp.declined') }}</option>
       </select>
-      <select
-        v-model="invitationFilter"
-        :aria-label="t('guests.filter.invitation')"
-        class="rounded-lg border border-white/15 bg-royal-700 px-3 py-2 text-sm outline-none focus:border-lavender"
-      >
-        <option value="">{{ t('guests.filter.invitation') }} — {{ t('guests.filter.all') }}</option>
+      <select v-model="invitationFilter" :aria-label="t('guests.filter.invitation')" class="field w-auto">
+        <option value="">{{ t('guests.filter.invitation') }}: {{ t('guests.filter.all') }}</option>
         <option value="pending">{{ t('guests.inv.pending') }}</option>
         <option value="sent">{{ t('guests.inv.sent') }}</option>
         <option value="viewed">{{ t('guests.inv.viewed') }}</option>
       </select>
-      <button
-        class="rounded-lg border border-white/15 px-3 py-2 text-sm text-mist transition-colors hover:bg-white/10"
-        :disabled="loading"
-        @click="load"
-      >
-        ↻
+      <button class="btn btn-quiet px-2.5" :disabled="loading" :aria-label="t('dashboard.refresh')" :title="t('dashboard.refresh')" @click="load">
+        <RefreshCw class="size-4" :class="{ 'animate-spin': loading }" aria-hidden="true" />
       </button>
     </div>
 
-    <p v-if="toast" role="status" class="mt-3 text-sm text-lavender">{{ toast }}</p>
-    <p v-if="loadError" role="alert" class="mt-3 text-sm text-red-300">{{ t('guests.error') }}</p>
+    <p v-if="loadError" role="alert" class="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ t('guests.error') }}</p>
 
-    <div v-if="loading" class="mt-4 space-y-2" aria-busy="true">
-      <div v-for="i in 5" :key="i" class="h-12 animate-pulse rounded-lg bg-white/5" />
+    <div v-if="loading && items.length === 0" class="mt-5 space-y-2" aria-busy="true">
+      <div v-for="i in 6" :key="i" class="h-14 animate-pulse rounded-xl bg-paper-line/70" />
     </div>
 
-    <div v-else-if="items.length === 0" class="mt-10 text-center text-mist">
-      {{ t('guests.empty') }}
+    <div v-else-if="items.length === 0" class="panel mt-5 p-12 text-center text-ink-soft">
+      <SharedHouseMark class="mx-auto size-10 text-royal-500/25" />
+      <p class="mt-3">{{ t('guests.empty') }}</p>
     </div>
 
-    <div v-else class="mt-4 overflow-x-auto rounded-xl border border-white/10">
-      <table class="w-full min-w-[860px] text-sm">
-        <thead class="bg-white/5 text-start text-mist">
-          <tr>
-            <th class="px-4 py-3 text-start">{{ t('guests.table.name') }}</th>
-            <th class="px-4 py-3 text-start">{{ t('guests.table.phone') }}</th>
-            <th class="px-4 py-3 text-start">{{ t('guests.table.rsvp') }}</th>
-            <th class="px-4 py-3 text-start">{{ t('guests.table.invitation') }}</th>
-            <th class="px-4 py-3 text-start">{{ t('guests.table.max') }}</th>
-            <th class="px-4 py-3 text-start">{{ t('guests.table.actions') }}</th>
+    <div v-else class="panel mt-5 overflow-x-auto transition-opacity" :class="{ 'opacity-60': loading }">
+      <table class="w-full min-w-[880px] text-sm">
+        <thead>
+          <tr class="border-b border-paper-line bg-paper/70 text-ink-soft">
+            <th class="px-4 py-3 text-start font-medium">{{ t('guests.table.name') }}</th>
+            <th class="px-4 py-3 text-start font-medium">{{ t('guests.table.phone') }}</th>
+            <th class="px-4 py-3 text-start font-medium">{{ t('guests.table.rsvp') }}</th>
+            <th class="px-4 py-3 text-start font-medium">{{ t('guests.table.invitation') }}</th>
+            <th class="px-4 py-3 text-start font-medium">{{ t('guests.table.max') }}</th>
+            <th class="px-4 py-3 text-start font-medium">{{ t('guests.table.actions') }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="guest in items" :key="guest.id" class="border-t border-white/10">
+          <tr v-for="guest in items" :key="guest.id" class="border-b border-paper-line last:border-0 hover:bg-paper/50">
             <td class="px-4 py-3">
-              <span class="font-medium">{{ guest.first_name }} {{ guest.last_name }}</span>
-              <span v-if="guest.email" class="block text-xs text-mist" dir="ltr">{{ guest.email }}</span>
+              <span class="font-semibold">{{ guest.first_name }} {{ guest.last_name }}</span>
+              <span v-if="guest.email" class="block text-xs text-ink-soft" dir="ltr">{{ guest.email }}</span>
             </td>
-            <td class="px-4 py-3" dir="ltr">{{ guest.phone || '—' }}</td>
-            <td class="px-4 py-3">{{ statusLabel('rsvp', guest.rsvp_status) }}</td>
-            <td class="px-4 py-3">{{ statusLabel('inv', guest.invitation_status) }}</td>
-            <td class="px-4 py-3">{{ guest.max_attendees }}</td>
+            <td class="px-4 py-3 text-ink-soft" dir="ltr">{{ guest.phone || '—' }}</td>
             <td class="px-4 py-3">
-              <div class="flex flex-wrap gap-1.5 text-xs">
-                <button class="rounded-md border border-white/15 px-2 py-1 hover:bg-white/10" @click="copyLink(guest)">
-                  {{ t('guests.actions.copyLink') }}
+              <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold" :class="RSVP_PILL[guest.rsvp_status].class">
+                <component :is="RSVP_PILL[guest.rsvp_status].icon" class="size-3.5" aria-hidden="true" />
+                {{ statusLabel('rsvp', guest.rsvp_status) }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-center gap-1.5" :class="INV_STATE[guest.invitation_status].class">
+                <component :is="INV_STATE[guest.invitation_status].icon" class="size-3.5" aria-hidden="true" />
+                {{ statusLabel('inv', guest.invitation_status) }}
+              </span>
+            </td>
+            <td class="px-4 py-3 tabular-nums">{{ guest.max_attendees }}</td>
+            <td class="px-4 py-2">
+              <div class="flex items-center gap-0.5">
+                <button class="btn-icon" :title="t('guests.actions.copyLink')" :aria-label="t('guests.actions.copyLink')" @click="copyLink(guest)">
+                  <LinkIcon class="size-4" aria-hidden="true" />
                 </button>
-                <button class="rounded-md border border-white/15 px-2 py-1 hover:bg-white/10" @click="shareWhatsApp(guest)">
-                  {{ t('guests.actions.whatsapp') }}
+                <button class="btn-icon" :title="t('guests.actions.whatsapp')" :aria-label="t('guests.actions.whatsapp')" @click="shareWhatsApp(guest)">
+                  <MessageCircle class="size-4" aria-hidden="true" />
                 </button>
                 <button
                   v-if="guest.invitation_status === 'pending'"
-                  class="rounded-md border border-white/15 px-2 py-1 hover:bg-white/10"
+                  class="btn-icon"
+                  :title="t('guests.actions.markSent')"
+                  :aria-label="t('guests.actions.markSent')"
                   @click="markSent(guest)"
                 >
-                  {{ t('guests.actions.markSent') }}
+                  <Send class="size-4" aria-hidden="true" />
                 </button>
-                <button class="rounded-md border border-white/15 px-2 py-1 hover:bg-white/10" @click="regenerate(guest)">
-                  {{ t('guests.actions.regenerate') }}
+                <span class="mx-1.5 h-5 w-px bg-paper-line" aria-hidden="true" />
+                <button class="btn-icon" :title="t('guests.actions.regenerate')" :aria-label="t('guests.actions.regenerate')" @click="regenerate(guest)">
+                  <RotateCcw class="size-4" aria-hidden="true" />
                 </button>
-                <button class="rounded-md border border-white/15 px-2 py-1 hover:bg-white/10" @click="openEdit(guest)">
-                  {{ t('common.edit') }}
+                <button class="btn-icon" :title="t('common.edit')" :aria-label="t('common.edit')" @click="openEdit(guest)">
+                  <Pencil class="size-4" aria-hidden="true" />
                 </button>
-                <button class="rounded-md border border-red-400/40 px-2 py-1 text-red-300 hover:bg-red-400/10" @click="removeGuest(guest)">
-                  {{ t('common.delete') }}
+                <button class="btn-icon btn-icon-danger" :title="t('common.delete')" :aria-label="t('common.delete')" @click="removeGuest(guest)">
+                  <Trash2 class="size-4" aria-hidden="true" />
                 </button>
               </div>
             </td>
@@ -272,24 +290,24 @@ function statusLabel(kind: 'rsvp' | 'inv', value: Guest['rsvp_status'] | Guest['
       </table>
     </div>
 
-    <div v-if="pageCount > 1" class="mt-4 flex items-center justify-center gap-4 text-sm">
-      <button
-        class="rounded-lg border border-white/15 px-3 py-1.5 disabled:opacity-40"
-        :disabled="page <= 1 || loading"
-        @click="page--; load()"
-      >
-        {{ t('guests.prev') }}
-      </button>
-      <span class="text-mist">{{ page }} / {{ pageCount }}</span>
-      <button
-        class="rounded-lg border border-white/15 px-3 py-1.5 disabled:opacity-40"
-        :disabled="page >= pageCount || loading"
-        @click="page++; load()"
-      >
-        {{ t('guests.next') }}
-      </button>
+    <div v-if="pageCount > 1" class="mt-5 flex items-center justify-center gap-4 text-sm">
+      <button class="btn btn-quiet" :disabled="page <= 1 || loading" @click="page--; load()">{{ t('guests.prev') }}</button>
+      <span class="tabular-nums text-ink-soft">{{ page }} / {{ pageCount }}</span>
+      <button class="btn btn-quiet" :disabled="page >= pageCount || loading" @click="page++; load()">{{ t('guests.next') }}</button>
     </div>
 
-    <GuestFormModal v-if="modalOpen" :guest="editingGuest" @close="modalOpen = false" @saved="onSaved" />
+    <!-- toast -->
+    <Transition
+      enter-active-class="transition duration-200"
+      enter-from-class="translate-y-2 opacity-0"
+      leave-active-class="transition duration-200"
+      leave-to-class="opacity-0"
+    >
+      <p v-if="toast" role="status" class="fixed inset-x-0 bottom-6 z-40 mx-auto w-fit max-w-[90vw] rounded-full bg-royal-900 px-5 py-2.5 text-sm font-medium text-white shadow-xl">
+        {{ toast }}
+      </p>
+    </Transition>
+
+    <AdminGuestFormModal v-if="modalOpen" :guest="editingGuest" @close="modalOpen = false" @saved="onSaved" />
   </section>
 </template>

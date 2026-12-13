@@ -52,15 +52,20 @@ const cells = computed(() => {
 
 <template>
   <div>
-    <p v-if="remaining?.started" class="text-center text-lg font-medium text-white">
+    <p v-if="remaining?.started" class="text-center text-lg font-semibold">
       {{ t('countdown.started') }}
     </p>
-    <div v-else-if="remaining" class="flex justify-center gap-3 sm:gap-5" role="timer">
-      <div v-for="cell in cells" :key="cell.label" class="text-center">
-        <div class="min-w-16 rounded-xl border border-white/15 bg-white/5 px-3 py-3 font-heading text-3xl tabular-nums text-white sm:text-4xl">
+    <div v-else-if="remaining" class="flex items-stretch justify-center" role="timer">
+      <div
+        v-for="(cell, index) in cells"
+        :key="cell.label"
+        class="px-3 text-center sm:px-5"
+        :class="index > 0 ? 'border-s border-current/15' : ''"
+      >
+        <div class="font-heading text-4xl font-bold leading-none lining-nums tabular-nums sm:text-5xl">
           {{ String(cell.value).padStart(2, '0') }}
         </div>
-        <p class="mt-1 text-xs text-mist">{{ t(cell.label) }}</p>
+        <p class="mt-2 text-xs opacity-70">{{ t(cell.label) }}</p>
       </div>
     </div>
   </div>

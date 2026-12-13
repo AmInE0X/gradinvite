@@ -59,31 +59,34 @@ function open() {
     <div class="text-center">
       <div class="envelope-wrap mx-auto" style="perspective: 800px">
         <div class="envelope relative h-56 w-80">
-          <!-- body -->
-          <div class="absolute inset-0 rounded-xl bg-gradient-to-b from-royal-600 to-royal-700 shadow-2xl" />
-          <!-- inner card peeking -->
-          <div class="absolute inset-x-4 top-3 h-44 rounded-lg bg-white/10" />
+          <!-- back of the envelope -->
+          <div class="absolute inset-0 rounded-xl bg-[#e6ddf5] shadow-[0_24px_48px_-18px_rgba(20,6,48,0.7)]" />
+          <!-- letter peeking out -->
+          <div class="absolute inset-x-6 top-3 bottom-8 rounded-md bg-white px-5 pt-6 shadow-sm">
+            <div class="mx-auto h-1.5 w-2/5 rounded-full bg-royal-500/80" />
+            <div class="mx-auto mt-3 h-1 w-3/4 rounded-full bg-royal-500/15" />
+          </div>
           <!-- pocket (front) -->
           <div
-            class="absolute inset-0 rounded-xl bg-gradient-to-b from-royal-500 to-royal-600"
-            style="clip-path: polygon(0 35%, 50% 65%, 100% 35%, 100% 100%, 0 100%)"
+            class="absolute inset-0 rounded-xl bg-gradient-to-b from-white to-[#efe9fa]"
+            style="clip-path: polygon(0 34%, 50% 66%, 100% 34%, 100% 100%, 0 100%)"
           />
           <!-- flap -->
           <div
-            class="flap absolute inset-x-0 top-0 h-28 rounded-t-xl bg-gradient-to-b from-royal-700 to-royal-900"
+            class="flap absolute inset-x-0 top-0 h-[58%] rounded-t-xl bg-gradient-to-b from-royal-500 to-royal-700"
             style="clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top center; backface-visibility: hidden; z-index: 2"
           />
-          <!-- wax seal -->
+          <!-- seal -->
           <div
-            class="seal absolute left-1/2 top-[4.2rem] z-[3] grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full bg-lavender font-heading text-lg text-white shadow-lg"
+            class="seal absolute left-1/2 top-[48%] z-[3] grid size-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-sun text-royal-900 shadow-lg"
           >
-            G
+            <SharedHouseMark class="size-7" />
           </div>
         </div>
       </div>
 
       <button
-        class="mt-10 rounded-full bg-lavender px-8 py-3 font-medium text-white shadow-lg transition-all hover:scale-[1.03] hover:shadow-xl active:scale-95 disabled:opacity-60"
+        class="mt-10 rounded-full bg-sun px-8 py-3 font-bold text-royal-900 shadow-lg transition-all hover:scale-[1.03] hover:shadow-xl active:scale-95 disabled:opacity-60"
         :disabled="opening"
         @click="open"
       >

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { CalendarDays, Clock, MapPin, Map as MapIcon } from 'lucide-vue-next'
 
 interface PublicEvent {
   event_name_ar: string | null
@@ -38,30 +38,19 @@ const formattedTime = computed(() =>
     : null,
 )
 
-// --- entrance + scroll reveals ---------------------------------------------
+// --- one orchestrated hero entrance -------------------------------------------
 const root = ref<HTMLElement | null>(null)
 let ctx: gsap.Context | undefined
 
 onMounted(() => {
   if (!root.value) return
-  gsap.registerPlugin(ScrollTrigger)
   ctx = gsap.context(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) return
-
-    gsap.from('.hero-title', { autoAlpha: 0, y: 30, duration: 1, ease: 'power3.out', stagger: 0.2, delay: 0.2 })
-    gsap.from('.scroll-hint', { autoAlpha: 0, duration: 1, delay: 1.4 })
-    gsap.from('.hero-glow', { autoAlpha: 0, scale: 0.8, duration: 1.6, ease: 'power2.out' })
-
-    gsap.utils.toArray<HTMLElement>('.reveal-section').forEach((section) => {
-      gsap.from(section, {
-        autoAlpha: 0,
-        y: 40,
-        duration: 0.8,
-        ease: 'power2.out',
-        scrollTrigger: { trigger: section, start: 'top 80%', once: true },
-      })
-    })
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    gsap
+      .timeline({ defaults: { ease: 'power3.out' } })
+      .from('.hero-house', { autoAlpha: 0, scale: 0.94, duration: 1.2 })
+      .from('.hero-line', { autoAlpha: 0, y: 24, duration: 0.9, stagger: 0.15 }, 0.15)
+      .from('.hero-envelope', { autoAlpha: 0, y: 36, duration: 0.9 }, 0.5)
   }, root.value)
 })
 
@@ -70,73 +59,117 @@ onUnmounted(() => ctx?.revert())
 
 <template>
   <div ref="root">
-    <!-- A. Cinematic hero -->
-    <section class="relative grid min-h-dvh place-items-center overflow-hidden px-6 text-center">
-      <div
-        class="hero-glow pointer-events-none absolute left-1/2 top-1/3 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full opacity-40 blur-3xl"
-        style="background: radial-gradient(circle, rgba(122, 82, 179, 0.5) 0%, transparent 70%)"
-        aria-hidden="true"
-      />
+    <!-- Hero: the house is the stage, the envelope is the invitation -->
+    <section class="relative isolate overflow-hidden">
       <LandingHeroParticles />
-      <div class="relative">
-        <h1 class="hero-title font-heading text-5xl tracking-[0.3em] text-white sm:text-7xl">GRADINVITE</h1>
-        <p class="hero-title mt-5 text-lg text-mist sm:text-xl">{{ t('site.tagline') }}</p>
-      </div>
-      <div class="scroll-hint absolute bottom-8 text-center text-xs text-mist">
-        <p>{{ t('landing.scroll') }}</p>
-        <div class="mx-auto mt-2 h-8 w-px animate-pulse bg-gradient-to-b from-white/60 to-transparent" />
-      </div>
-    </section>
+      <header class="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <span class="flex items-center gap-2.5 font-bold">
+          <SharedHouseMark class="size-7" />
+          GradInvite
+        </span>
+        <SharedLangSwitch />
+      </header>
 
-    <!-- B. About -->
-    <section class="reveal-section mx-auto max-w-2xl px-6 py-24 text-center">
-      <h2 class="font-heading text-3xl text-white sm:text-4xl">{{ t('landing.aboutTitle') }}</h2>
-      <p class="mt-6 leading-relaxed text-mist">{{ t('invite.message') }}</p>
-      <p v-if="eventDescription" class="mt-4 leading-relaxed text-mist/80">{{ eventDescription }}</p>
-    </section>
-
-    <!-- C. Invitation experience -->
-    <section class="reveal-section mx-auto max-w-3xl px-6 py-24 text-center">
-      <h2 class="font-heading text-3xl text-white sm:text-4xl">{{ t('landing.experienceTitle') }}</h2>
-      <p class="mt-4 text-mist">{{ t('landing.experienceText') }}</p>
-      <div class="mt-10">
-        <LandingEnvelopeTeaser />
-      </div>
-    </section>
-
-    <!-- D. Event preview -->
-    <section v-if="data?.event" class="reveal-section mx-auto max-w-2xl px-6 py-24">
-      <h2 class="text-center font-heading text-3xl text-white sm:text-4xl">{{ t('landing.eventTitle') }}</h2>
-      <p v-if="eventName" class="mt-6 text-center text-xl text-lavender">{{ eventName }}</p>
-
-      <dl class="mt-8 space-y-4 text-center text-sm">
-        <div v-if="formattedDate">
-          <dt class="text-xs tracking-widest text-mist">{{ t('invite.date') }}</dt>
-          <dd class="mt-1 text-white">{{ formattedDate }}</dd>
+      <div class="relative mx-auto grid min-h-[calc(100dvh-5rem)] max-w-6xl items-center gap-10 px-6 pb-16 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <h1 class="hero-line text-[clamp(2.5rem,8.5vw,5.75rem)] font-extrabold leading-none tracking-tight">GRADINVITE</h1>
+          <p class="hero-line mt-5 max-w-md text-xl leading-9 text-mist">{{ t('site.tagline') }}</p>
         </div>
-        <div v-if="formattedTime">
-          <dt class="text-xs tracking-widest text-mist">{{ t('invite.time') }}</dt>
-          <dd class="mt-1 text-white" dir="ltr">{{ formattedTime }}</dd>
-        </div>
-        <div v-if="venue">
-          <dt class="text-xs tracking-widest text-mist">{{ t('invite.venue') }}</dt>
-          <dd class="mt-1 text-white">{{ venue }}</dd>
-        </div>
-        <div v-if="data.event.venue_address">
-          <dt class="text-xs tracking-widest text-mist">{{ t('invite.address') }}</dt>
-          <dd class="mt-1 text-white" dir="ltr">{{ data.event.venue_address }}</dd>
-        </div>
-      </dl>
 
-      <div v-if="eventDate" class="mt-12">
-        <InvitationCountdown :target-iso="data.event.event_date" />
+        <div class="relative mx-auto aspect-square w-full max-w-[34rem]">
+          <SharedHouseMark class="hero-house absolute inset-0 size-full text-white/[0.09]" />
+          <SharedHouseMark outline class="hero-house absolute inset-0 size-full text-white/30" />
+          <div class="hero-envelope absolute inset-x-0 top-[27%] flex flex-col items-center gap-4">
+            <LandingEnvelopeTeaser />
+            <p class="text-sm text-mist">{{ t('landing.openDemo') }}</p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- E. Footer -->
-    <footer class="border-t border-white/10 py-10 text-center text-sm text-mist">
-      <p class="font-heading tracking-[0.3em] text-white">GRADINVITE</p>
-      <p class="mt-2">{{ t('footer.rights', { year: String(new Date().getFullYear()) }) }}</p>
+    <!-- About the celebration + the invitation experience -->
+    <section class="mx-auto grid max-w-6xl gap-10 px-6 py-24 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
+      <h2 class="font-heading text-3xl font-bold leading-snug sm:text-4xl">{{ t('landing.aboutTitle') }}</h2>
+      <div class="max-w-[62ch] space-y-5 text-lg leading-9 text-mist">
+        <p>{{ t('invite.message') }}</p>
+        <p v-if="eventDescription">{{ eventDescription }}</p>
+        <div class="border-s-2 border-sun ps-5">
+          <h3 class="font-semibold text-white">{{ t('landing.experienceTitle') }}</h3>
+          <p class="mt-1">{{ t('landing.experienceText') }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Event: a ticket with the countdown on its stub -->
+    <section v-if="data?.event" class="mx-auto max-w-5xl px-6 pb-28">
+      <div class="ticket grid overflow-hidden rounded-3xl bg-paper text-ink shadow-[0_30px_60px_-24px_rgba(15,4,40,0.8)] md:grid-cols-[1.4fr_1fr]">
+        <div class="p-8 sm:p-10">
+          <p class="text-sm font-medium text-royal-500">{{ t('landing.eventTitle') }}</p>
+          <h2 v-if="eventName" class="mt-2 font-heading text-3xl font-bold leading-snug">{{ eventName }}</h2>
+
+          <dl class="mt-8 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            <div v-if="formattedDate" class="flex gap-3">
+              <CalendarDays class="mt-0.5 size-5 shrink-0 text-royal-500" aria-hidden="true" />
+              <div>
+                <dt class="text-sm text-ink-soft">{{ t('invite.date') }}</dt>
+                <dd class="mt-0.5 font-semibold">{{ formattedDate }}</dd>
+              </div>
+            </div>
+            <div v-if="formattedTime" class="flex gap-3">
+              <Clock class="mt-0.5 size-5 shrink-0 text-royal-500" aria-hidden="true" />
+              <div>
+                <dt class="text-sm text-ink-soft">{{ t('invite.time') }}</dt>
+                <dd class="mt-0.5 font-semibold" dir="ltr">{{ formattedTime }}</dd>
+              </div>
+            </div>
+            <div v-if="venue" class="flex gap-3">
+              <MapPin class="mt-0.5 size-5 shrink-0 text-royal-500" aria-hidden="true" />
+              <div>
+                <dt class="text-sm text-ink-soft">{{ t('invite.venue') }}</dt>
+                <dd class="mt-0.5 font-semibold">{{ venue }}</dd>
+              </div>
+            </div>
+            <div v-if="data.event.venue_address" class="flex gap-3">
+              <MapIcon class="mt-0.5 size-5 shrink-0 text-royal-500" aria-hidden="true" />
+              <div>
+                <dt class="text-sm text-ink-soft">{{ t('invite.address') }}</dt>
+                <dd class="mt-0.5 font-semibold" dir="ltr">{{ data.event.venue_address }}</dd>
+              </div>
+            </div>
+          </dl>
+        </div>
+
+        <div v-if="eventDate" class="ticket-stub flex flex-col justify-center border-t border-dashed border-ink/25 bg-royal-600 p-8 text-white md:border-s md:border-t-0">
+          <p class="mb-5 text-center text-sm text-mist">{{ t('invite.countdownTitle') }}</p>
+          <InvitationCountdown :target-iso="data.event.event_date" />
+        </div>
+      </div>
+    </section>
+
+    <footer class="border-t border-white/10 py-10">
+      <div class="mx-auto flex max-w-6xl flex-col items-center gap-3 px-6 text-center text-sm text-mist sm:flex-row sm:justify-between sm:text-start">
+        <span class="flex items-center gap-2.5 font-bold text-white">
+          <SharedHouseMark class="size-6" />
+          GradInvite
+        </span>
+        <p>{{ t('footer.rights', { year: String(new Date().getFullYear()) }) }}</p>
+      </div>
     </footer>
   </div>
 </template>
+
+<style scoped>
+/* Punch real notches where the stub meets the ticket (wide screens only). */
+@media (min-width: 768px) {
+  .ticket {
+    --split: 58.333%;
+    --notch: 14px;
+    mask:
+      radial-gradient(circle var(--notch) at var(--split) 0, #0000 97%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--split) 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  }
+  :global([dir='rtl']) .ticket {
+    --split: 41.667%;
+  }
+}
+</style>

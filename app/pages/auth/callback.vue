@@ -34,28 +34,26 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="grid min-h-dvh place-items-center px-6 text-center">
-    <div v-if="status === 'working'">
-      <p class="text-mist">{{ t('auth.callbackWorking') }}</p>
-    </div>
-    <div v-else-if="status === 'not-admin'">
-      <p class="text-red-300">{{ t('auth.notAdmin', { email: rejectedEmail ?? '' }) }}</p>
-      <p class="mt-2 text-sm text-mist">{{ t('auth.notAdminHint') }}</p>
-      <NuxtLink
-        to="/login"
-        class="mt-6 inline-block rounded-lg border border-white/20 px-4 py-2 text-sm text-white transition-colors hover:bg-white/10"
-      >
-        {{ t('auth.backToLogin') }}
-      </NuxtLink>
-    </div>
-    <div v-else>
-      <p class="text-red-300">{{ t('auth.callbackError') }}</p>
-      <NuxtLink
-        to="/login"
-        class="mt-6 inline-block rounded-lg border border-white/20 px-4 py-2 text-sm text-white transition-colors hover:bg-white/10"
-      >
-        {{ t('auth.backToLogin') }}
-      </NuxtLink>
+  <main class="grid min-h-dvh place-items-center px-6">
+    <div class="flex max-w-md flex-col items-center text-center">
+      <SharedHouseMark class="size-14 text-white" :class="{ 'animate-pulse': status === 'working' }" />
+
+      <p v-if="status === 'working'" class="mt-5 text-mist" role="status">{{ t('auth.callbackWorking') }}</p>
+
+      <template v-else-if="status === 'not-admin'">
+        <p class="mt-5 text-lg font-semibold" role="alert">{{ t('auth.notAdmin', { email: rejectedEmail ?? '' }) }}</p>
+        <p class="mt-2 text-sm leading-7 text-mist">{{ t('auth.notAdminHint') }}</p>
+        <NuxtLink to="/login" class="mt-6 rounded-full bg-white px-5 py-2 text-sm font-semibold text-royal-900 transition-colors hover:bg-mist">
+          {{ t('auth.backToLogin') }}
+        </NuxtLink>
+      </template>
+
+      <template v-else>
+        <p class="mt-5 text-lg font-semibold" role="alert">{{ t('auth.callbackError') }}</p>
+        <NuxtLink to="/login" class="mt-6 rounded-full bg-white px-5 py-2 text-sm font-semibold text-royal-900 transition-colors hover:bg-mist">
+          {{ t('auth.backToLogin') }}
+        </NuxtLink>
+      </template>
     </div>
   </main>
 </template>
